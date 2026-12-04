@@ -33,11 +33,25 @@ if ( ! class_exists( 'WP_Post' ) ) {
 		public $post_status = 'publish';
 
 		/**
+		 * Post title.
+		 *
+		 * @var string
+		 */
+		public $post_title = '';
+
+		/**
 		 * Post content.
 		 *
 		 * @var string
 		 */
 		public $post_content = '';
+
+		/**
+		 * Post excerpt, the caption of an attachment.
+		 *
+		 * @var string
+		 */
+		public $post_excerpt = '';
 
 		/**
 		 * Builds a post from its properties.

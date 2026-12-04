@@ -92,7 +92,7 @@ Il plugin trova i campi con le API di ACF (`acf_get_field_groups` per il tipo di
 | --- | --- |
 | `text`, `textarea`, `wysiwyg` | Il testo, convertito come descritto sotto |
 | `email` | L'indirizzo |
-| `file` | Titolo, descrizione (o, se manca, didascalia) e URL assoluto dell'allegato. Non il contenuto del file. Se l'allegato non esiste più, il campo si salta |
+| `file` | Titolo, descrizione (o, se manca, didascalia) e URL assoluto dell'allegato, uno per riga. Non il contenuto del file. Se l'allegato non esiste più, il campo si salta |
 | `relationship`, `post_object` | I titoli dei post collegati **pubblicati**, separati da «, », nell'ordine salvato. Né contenuto né URL. Se nessun post collegato è pubblicato, il campo si salta |
 | `date_picker`, `date_time_picker`, `time_picker` | La data o l'ora in ISO 8601 (`2026-12-02`, `2026-12-02 14:30`, `14:30`), senza conversione di fuso orario. I valori non validi si saltano |
 
@@ -118,11 +118,26 @@ Titoli di post collegati e allegati si leggono da `post_title` e si puliscono co
 
 Il risultato è testo semplice, senza markup. La pulizia segue quella che Cheshire Cat Chatbot applica a `post_content`, con un passo prima per non perdere la struttura:
 
-1. i tag di struttura diventano testo: paragrafi, `br`, titoli e `div` diventano a capo; ogni voce di elenco diventa una riga che inizia con «- »; le celle di tabella sono separate da « | », una riga per riga;
+1. i tag di struttura diventano testo:
+   - paragrafi, `br`, titoli e `div` diventano a capo;
+   - ogni voce di elenco, numerato o no, diventa una riga che inizia con «- »; le voci di un elenco annidato sono rientrate di due spazi per livello;
+   - le celle di tabella sono separate da « | », una riga per riga; le intestazioni sono una riga come le altre;
+   - dentro una voce di elenco o una tabella, paragrafi e `br` diventano spazi, così ogni voce e ogni riga restano su una riga;
 2. `strip_shortcodes`;
 3. `wp_strip_all_tags`, che toglie tutti gli altri tag e lascia il testo dei link, senza URL;
 4. decodifica delle entità HTML in UTF-8 (`&nbsp;` diventa uno spazio). Avviene per ultima: un testo scritto come `&lt;b&gt;` resta il testo letterale `<b>`;
-5. spazi multipli ridotti a uno, al massimo una riga vuota consecutiva.
+5. spazi multipli ridotti a uno, salvo il rientro degli elenchi annidati; al massimo una riga vuota consecutiva; le voci di elenco vuote si tolgono.
+
+Esempio, da un campo «Per iniziare»:
+
+```text
+Per iniziare:
+- Scaricare il software GlobalProtect Agent.
+- Seguire le istruzioni per il proprio sistema operativo:
+  - Windows: consultare la guida dedicata per Windows.
+  - Mac: consultare la guida dedicata per Mac.
+- Avviare GlobalProtect Agent.
+```
 
 ## Anteprima
 
@@ -146,7 +161,7 @@ L'anteprima usa lo stesso codice dell'indicizzazione. La pulizia di `post_conten
 - Il campo contenitore `group` non è supportato.
 - ACF PRO e i suoi tipi di campo (`repeater`, `flexible_content`, `clone`, `gallery`) non sono gestiti.
 - Il contenuto dei file allegati, per esempio il testo dei PDF, non viene indicizzato.
-- Le etichette sono nella lingua dell'amministrazione, perché l'indicizzazione gira in WP-Cron o in AJAX. In un sito multilingue una pagina inglese può avere etichette italiane, o il contrario. Il testo dei campi resta nella lingua del post.
+- Le etichette sono quelle dei gruppi ACF, nella lingua in cui sono scritte; se sono traducibili, nella lingua dell'amministrazione, perché l'indicizzazione gira in WP-Cron o in AJAX. In un sito multilingue una pagina italiana può quindi avere etichette inglesi, o il contrario. Il testo dei campi resta nella lingua del post.
 - I titoli dei post collegati sono quelli del momento dell'indicizzazione: se cambiano, i documenti che li citano si aggiornano alla sincronizzazione successiva.
 - Cheshire Cat Chatbot non decodifica le entità HTML di `post_content`, mentre questo plugin le decodifica nei campi ACF.
 - I prodotti WooCommerce, che Cheshire Cat Chatbot tratta in modo particolare, non sono riprodotti dall'anteprima.

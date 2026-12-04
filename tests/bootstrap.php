@@ -16,5 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/stubs/class-wp-post.php';
 require_once __DIR__ . '/Unit/TestCase.php';
 
+require_once dirname( __DIR__ ) . '/includes/text.php';
+require_once dirname( __DIR__ ) . '/includes/handlers.php';
 require_once dirname( __DIR__ ) . '/includes/fields.php';
 require_once dirname( __DIR__ ) . '/includes/document.php';

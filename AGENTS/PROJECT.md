@@ -107,6 +107,13 @@ Le regole per ogni tipo di campo e per la conversione da HTML sono nel README (*
 - Un array collega ogni tipo ACF al suo gestore, estendibile con il filtro `wpca_field_handlers`. Nella fase 2 diventa un filtro del plugin originale.
 - In PHP 7.4 `mixed` non si può dichiarare come tipo: resta nel PHPDoc.
 
+### Conversione da HTML: decisioni
+
+Prese il 4 dicembre 2026 al passo 2, sui campi pubblicati del sito ICT; le regole sono nel README (*Conversione da HTML a testo*):
+- **elenchi annidati rientrati di due spazi per livello**: 11 campi dei servizi ne contengono, e il rientro tiene i dettagli sotto il passo a cui appartengono;
+- **tabelle con la regola semplice**, intestazioni come una riga qualsiasi: nessun campo di testo pubblicato contiene tabelle;
+- **etichette ACF lasciate come sono**: nel tema sono scritte in inglese anche per le pagine italiane. Il loro effetto si valuta con i criteri 4 e 5 del § 7; se peggiorano, si decide allora fra etichette personalizzate nel plugin o tradotte nel tema.
+
 ### Composizione del documento
 
 Una sola funzione costruisce il testo aggiunto, usata sia dal filtro sia dall'anteprima, così ciò che si vede è ciò che si invia. L'anteprima riproduce in più la pulizia di `post_content` del plugin originale, che non la espone come funzione: se l'autore la cambia, il criterio 1 del § 7 lo fa notare.
@@ -124,7 +131,7 @@ Una sola funzione costruisce il testo aggiunto, usata sia dal filtro sia dall'an
 
 ### Soglia di lunghezza
 
-Costante `WPCA_LENGTH_WARNING`, per esempio 20000 caratteri, da verificare al passo 2 sul limite di token del modello di embedding usato dal Cat.
+Costante `WPCA_LENGTH_WARNING`: 20000 caratteri. Verifica del passo 2, 4 dicembre 2026: il Cat locale usa `text-embedding-ada-002`, che accetta al massimo 8191 token per testo, cioè circa 24000–32000 caratteri di italiano o inglese; la soglia avvisa prima di quel limite. Sul sito ICT, con i campi del § 6, la mediana dei servizi è di circa 1800 caratteri e un solo documento supera la soglia: «Policy generali ICT», 21299 caratteri, di cui 21070 di `post_content`, quindi già lungo senza i campi. Da ricontrollare se cambia il modello di embedding.
 
 ### Rilascio
 

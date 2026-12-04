@@ -17,19 +17,6 @@ use WP_Post;
 final class DocumentTest extends TestCase {
 
 	/**
-	 * Stubs the WordPress cleaning functions with equivalent simple versions.
-	 */
-	protected function setUp(): void {
-		parent::setUp();
-		Functions\when( 'strip_shortcodes' )->returnArg();
-		Functions\when( 'wp_strip_all_tags' )->alias(
-			static function ( string $text ): string {
-				return trim( strip_tags( $text ) );
-			}
-		);
-	}
-
-	/**
 	 * Configures one post type with ACF fields, their values and the selected keys.
 	 *
 	 * @param array<int, array<string, mixed>> $fields   ACF field definitions.

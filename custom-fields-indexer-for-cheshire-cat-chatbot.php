@@ -25,6 +25,8 @@ define( 'WPCA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
  */
 define( 'WPCA_LENGTH_WARNING', 20000 );
 
+require_once WPCA_PLUGIN_DIR . 'includes/text.php';
+require_once WPCA_PLUGIN_DIR . 'includes/handlers.php';
 require_once WPCA_PLUGIN_DIR . 'includes/fields.php';
 require_once WPCA_PLUGIN_DIR . 'includes/document.php';
 
