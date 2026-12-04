@@ -191,6 +191,24 @@ Dopo ogni caso, anteprima e memoria esportata (criterio 1):
 
 Prove in locale, con il criterio 2 dopo ognuna: caricamento che fallisce (Cat locale fermato durante una sincronizzazione), sincronizzazione interrotta a metà, sincronizzazione ripetuta due volte. Il rimedio a un documento mancante è risincronizzare. Perdite frequenti sono un problema del plugin originale, da segnalare all'autore.
 
+### Esiti del passo 3
+
+4 dicembre 2026, sito locale e Cat locale (`text-embedding-ada-002`). Documenti di prova: i servizi VPN, Google Drive e FirmoSemplice in italiano e in inglese, una FAQ, un evento, un progetto e un allegato. La memoria è stata letta dall'API del Cat (`/memory/collections/declarative/points`).
+
+- **Criteri 1 e 2:** superati per tutti e 10 i documenti, dopo ogni prova: un solo documento per post, uguale all'anteprima a testo normalizzato.
+- **Prove sui valori salvati:** tutte superate.
+  - Solo `post_content`, soli campi ACF, campo svuotato: il documento si aggiorna; campo ed etichetta spariscono.
+  - Allegato non più esistente: il campo si salta, senza errori.
+  - Sincronizzazione massiva: porta sempre agli ultimi valori.
+  - Due salvataggi entro 10 secondi: il secondo è ignorato dal transient, ma il documento contiene comunque i valori del secondo, perché l'evento WP-Cron legge il post quando gira. Se l'evento girasse fra i due salvataggi, resterebbero i valori del primo fino al salvataggio o alla sincronizzazione successivi.
+  - Limiti: le modifiche ai campi ACF sono state fatte con `update_field` più un salvataggio, non dal modulo dell'editor.
+- **Avvio di WP-Cron dopo un salvataggio:** `spawn_cron` non riparte entro 60 secondi dall'avvio precedente. In quel caso l'invio parte alla richiesta successiva al sito. Senza traffico, come in locale con WP-CLI, l'evento resta in coda.
+- **Robustezza**, con il guasto del Cat simulato facendo fallire il solo caricamento dopo la cancellazione:
+  - caricamento fallito o sincronizzazione interrotta: il post manca dal Cat finché non si risincronizza; nessun duplicato;
+  - sincronizzazione ripetuta due volte: nessun duplicato.
+
+  È il comportamento atteso del plugin originale (§ 5). Il guasto con il Cat fermato davvero non è stato provato.
+
 ### Test automatici
 
 - **Unità**, con PHPUnit e Brain Monkey per le funzioni WordPress:
