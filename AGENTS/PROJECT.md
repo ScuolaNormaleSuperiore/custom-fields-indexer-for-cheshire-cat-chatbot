@@ -18,6 +18,7 @@ Le decisioni sono state prese con l'utente tra il 2 e il 4 dicembre 2026. Per ca
 | Repository | <https://github.com/ScuolaNormaleSuperiore/custom-fields-indexer-for-cheshire-cat-chatbot>. GitHub reindirizza il vecchio indirizzo, `wp-cheshire-acf-fields` |
 | Licenza | GPL-3.0-or-later, come Cheshire Cat Chatbot, così il codice si può portare nel plugin originale |
 | Plugin originale | [webgrafia/cheshire-cat-chatbot](https://github.com/webgrafia/cheshire-cat-chatbot), 2.0.3 |
+| Versioni minime | WordPress 5.8 e PHP 7.4, come Cheshire Cat Chatbot 2.0.3. ACF 6.0, solo versione gratuita (decisione del 4 dicembre 2026): PRO non si gestisce né si collauda. Il collaudo locale avviene su ACF gratuito 6.8.12 |
 
 **Pubblicabilità** (decisione del 4 dicembre 2026, dopo la verifica con la skill `wp-plugin-directory-guidelines`):
 - **il codice è conforme fin da subito** alle linee guida di WordPress.org;

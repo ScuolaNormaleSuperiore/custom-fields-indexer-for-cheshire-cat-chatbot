@@ -12,7 +12,7 @@ Cheshire Cat Chatbot indicizza solo il contenuto principale dei post (`post_cont
 | --- | --- |
 | WordPress | 5.8 |
 | PHP | 7.4 |
-| Advanced Custom Fields | 5.x, gratuito o PRO (da confermare) |
+| Advanced Custom Fields | 6.0, versione gratuita. ACF PRO non è supportato |
 | Cheshire Cat Chatbot | 2.0.3 **con il filtro `cheshirecat_declarative_memory_data`** (vedi sotto) |
 
 ### Il filtro richiesto in Cheshire Cat Chatbot

@@ -135,7 +135,7 @@ Usare ulteriori skill WordPress quando il lavoro lo richiede. Se una skill neces
 
 ## 12. Compatibilità, licenza e traduzioni
 
-- Dichiarare le versioni minime indicate nel README (*Requisiti*). WordPress 5.8 e PHP 7.4 sono verificate; la versione minima di ACF va confermata prima di dichiararla.
+- Dichiarare le versioni minime indicate nel README (*Requisiti*). WordPress 5.8, PHP 7.4 e ACF 6.0 sono decise: vedi `PROJECT.md` (§ 1).
 - Mantenere la licenza `GPL-3.0-or-later`, coerente tra intestazione, documentazione e `LICENSE`, e verificare la compatibilità delle dipendenze e degli asset distribuiti.
 - Rendere traducibili le stringhe dell'interfaccia con il text domain `custom-fields-indexer-for-cheshire-cat-chatbot`.
 - Gestire attivazione, disattivazione e disinstallazione tramite i meccanismi WordPress. Alla disinstallazione eliminare solo le opzioni appartenenti a questo plugin.
