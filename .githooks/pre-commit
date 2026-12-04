@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Check staged secrets and PHP syntax, then the working tree coding standards.
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+bash "$repo_root/.githooks/check-staged-secrets.sh"
+
+php_binary="${PHP_BINARY:-php}"
+if ! command -v "$php_binary" >/dev/null 2>&1; then
+	echo "[WPCA pre-commit] PHP unavailable. Set PHP_BINARY or add php to PATH." >&2
+	exit 1
+fi
+
+temp_file="$(mktemp "${TMPDIR:-/tmp}/wpca-php-lint.XXXXXX")"
+trap 'rm -f -- "$temp_file"' EXIT
+while IFS= read -r -d '' file; do
+	case "$file" in
+		*.php)
+			git show ":$file" > "$temp_file"
+			if ! "$php_binary" -l "$temp_file" > /dev/null 2>&1; then
+				printf '[WPCA pre-commit] Invalid staged PHP syntax: %s\n' "$file" >&2
+				exit 1
+			fi
+			;;
+	esac
+done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+
+if [ ! -f vendor/bin/phpcs ]; then
+	echo "[WPCA pre-commit] PHPCS missing. Run composer install before committing." >&2
+	exit 1
+fi
+echo "[WPCA pre-commit] Running WordPress Coding Standards on the working tree..." >&2
+"$php_binary" vendor/bin/phpcs --standard=phpcs.xml.dist
+
+if "$php_binary" -r '$config = json_decode(file_get_contents("composer.json"), true); exit(isset($config["scripts"]["test:unit"]) ? 0 : 1);'; then
+	if ! command -v composer >/dev/null 2>&1; then
+		echo "[WPCA pre-commit] Composer missing; cannot run configured unit tests." >&2
+		exit 1
+	fi
+	echo "[WPCA pre-commit] Running unit tests..." >&2
+	composer test:unit
+fi

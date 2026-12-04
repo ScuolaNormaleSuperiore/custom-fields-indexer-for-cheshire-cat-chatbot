@@ -1,0 +1,2 @@
+# Git hooks must remain executable by Bash on Windows and Unix.
+.githooks/* text eol=lf

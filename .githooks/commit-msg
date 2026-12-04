@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Enforce the agreed commit-message rules.
+set -euo pipefail
+
+message_file="$1"
+subject="$(awk '!/^[[:space:]]*(#|$)/ { print; exit }' "$message_file")"
+if [ -z "$subject" ]; then
+	echo "[WPCA commit-msg] Commit subject is required." >&2
+	exit 1
+fi
+if [ "${#subject}" -gt 72 ]; then
+	echo "[WPCA commit-msg] Commit subject must be 72 characters or fewer." >&2
+	exit 1
+fi
+if grep -Eqi '^Co-authored-by:[[:space:]]*(Claude|Codex|ChatGPT|OpenAI)' "$message_file"; then
+	echo "[WPCA commit-msg] AI co-author trailers are not allowed for this project." >&2
+	exit 1
+fi
