@@ -16,7 +16,7 @@ Applicare queste regole solo quando il compito comprende branch, commit o pull r
 - Non mettere nello stesso commit modifiche non correlate.
 - Non aggiungere righe `Co-authored-by` riferite a un'AI: l'hook `commit-msg` le rifiuta.
 - Prima di aggiungere i file all'indice, controllare il diff esatto. Non devono entrare credenziali, chiavi del Cat, dettagli della produzione o dati personali. Se si trova un possibile segreto, fermarsi e chiedere all'utente.
-- Non aggiungere i file esclusi da Git: il piano e i file delle issue in `AGENTS/`.
+- Non aggiungere i file esclusi da Git, come i file delle issue in `AGENTS/`.
 - Gli hook in `.githooks/` controllano segreti, sintassi PHP e PHPCS. Vanno attivati come descritto nel README. Non saltarli con `--no-verify`: se un hook fallisce, correggere la causa.
 
 ## Pull request

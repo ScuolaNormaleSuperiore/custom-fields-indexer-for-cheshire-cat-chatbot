@@ -1,0 +1,241 @@
+# Progetto
+
+Specifica, decisioni e passi di WP Cheshire ACF Fields, per chi sviluppa il plugin, persone o AI. Il comportamento visibile a chi usa il plugin è descritto nel [README](../README.md), che è il riferimento per: requisiti, patch, formato del documento, configurazione, tipi di campo supportati, conversione da HTML, anteprima, avvisi, limiti e ripristino. Questo file non lo ripete.
+
+Le decisioni sono state prese con l'utente tra il 2 e il 4 dicembre 2026. Per cambiarne una, aggiornare questo file o il README nello stesso intervento.
+
+## 1. Identità
+
+| | Valore |
+| --- | --- |
+| Nome | WP Cheshire ACF Fields |
+| Slug, cartella, text domain | `wp-cheshire-acf-fields` |
+| Prefisso | `wpca_` per funzioni, opzioni, hook e nonce; `WPCA_` per le costanti. Segue la famiglia: `wpct_` (WP Cheshire Timeout), `wpctw_` (WP Cheshire Typewriter). Scartato `wcaf_`, perché `wc_` è di WooCommerce |
+| Opzioni | `wpca_fields` (configurazione), `wpca_last_error` (ultimo errore del filtro) |
+| Comandi WP-CLI | `wp cheshire-acf-fields preview <post_id>`; più avanti, forse, `wp cheshire-acf-fields patch` (§ 9) |
+| Repository | <https://github.com/ScuolaNormaleSuperiore/wp-cheshire-acf-fields> |
+| Licenza | GPL-3.0-or-later, come Cheshire Cat Chatbot, così il codice si può portare nel plugin originale |
+| Plugin originale | [webgrafia/cheshire-cat-chatbot](https://github.com/webgrafia/cheshire-cat-chatbot), 2.0.3 |
+
+**Pubblicabilità:** il plugin deve essere pubblicabile su WordPress.org. Pubblicabile non vuol dire pubblicato: l'invio alla directory si fa solo su decisione esplicita dell'utente. Da verificare con la skill `wp-plugin-directory-guidelines` prima di scrivere codice:
+- il nome, che contiene il marchio ACF di WP Engine e il prefisso «WP»;
+- se un'eventuale automazione della patch (§ 9) è ammessa nella directory; se non lo è, resta fuori dal pacchetto pubblicabile.
+
+## 2. Problema
+
+Cheshire Cat Chatbot 2.0.3 indicizza solo `post_content`: la funzione `cheshirecat_upload_to_declarative_memory` in `inc/declarative-memory.php` lo invia come un solo documento e non legge campi ACF né offre un filtro.
+
+Sul sito ICT della Scuola Normale il tema tiene le sezioni delle pagine dei servizi (Funzionalità, Prerequisiti, Per iniziare, Tariffe) in campi ACF `wysiwyg`. Una misura del 2 dicembre 2026 ha trovato che il Cat ha solo il primo paragrafo delle pagine dei servizi, con circa 1770 frasi mancanti su 145 pagine, mentre le FAQ, che stanno in `post_content`, sono coperte al 94%. Esempio: la pagina della VPN spiega nella sezione «Per iniziare» quale client usare su Windows e Mac, ma il chatbot conosce solo la procedura Linux, che è una FAQ.
+
+## 3. Strategia: due fasi
+
+| Fase | Cosa | Per chi |
+| --- | --- | --- |
+| **1, attuale** | Patch di due righe a Cheshire Cat Chatbot (il filtro e una costante) e questo plugin, che usa il filtro | Per noi: funziona subito, senza aspettare l'autore. Il plugin si disattiva con un clic |
+| **2, definitiva** | Pull request all'autore: il filtro più un modulo integrato che aggiunge i campi ACF, con l'interfaccia nel backoffice di Cheshire Cat Chatbot (§ 10) | Per tutti: elimina la patch e il plugin separato |
+
+- Le due fasi devono produrre **lo stesso testo indicizzato**, così il passaggio non cambia il recall.
+- Stato del repository dell'autore al 2 dicembre 2026: `main` alla 2.0.1, mentre WordPress.org distribuisce la 2.0.3; una pull request precedente sul timeout è aperta senza risposta dal 25 novembre. L'accettazione è incerta, quindi **la fase 1 deve reggersi da sola per un tempo indefinito**.
+
+**Perimetro della prima versione:** una pagina di impostazioni, una sola opzione di configurazione, l'aggancio al filtro, l'estrazione dei campi, l'anteprima, gli avvisi e le istruzioni per la patch manuale.
+
+**Fuori dalla prima versione:** l'automazione della patch, la convivenza con un futuro modulo dell'autore, i campi contenitore, le regole di posizione diverse dal tipo di post, il testo dei PDF, la divisione dei documenti lunghi (§ 11).
+
+**Il progetto è concluso al passo 6** (§ 8): collaudo, misura superata, documentazione completa. Automazione della patch, risposta dell'autore e migrazione non bloccano la conclusione.
+
+## 4. Principi
+
+- **Nessun valore scritto nel codice.** I tipi si leggono dall'opzione `cheshire_plugin_declarative_memory_post_types` di Cheshire Cat Chatbot, i campi dalle API di ACF. Nessun nome di tipo, campo, gruppo, etichetta o URL del sito ICT nel codice: solo nella documentazione e nei test, come esempi. Lezione da WP Cheshire Timeout, che dipendeva da un indirizzo scritto nel codice e ha smesso di funzionare senza avvisi quando l'indirizzo è cambiato.
+- **Nessun guasto silenzioso.** Ogni condizione che fa smettere il plugin di agire si vede nella sua pagina (elenco nel README, *Avvisi*).
+- **La pagina mostra a cosa si applica:** per ogni tipo, i campi letti in quel momento, lo stato del filtro e l'anteprima.
+- **Un solo meccanismo, il filtro.** Niente intercettazione delle chiamate HTTP, nessuna modifica al Cat o a RAG Guardrails, nessuna chiamata a servizi esterni.
+- **Senza impostazioni attive, il testo indicizzato resta identico a oggi.**
+- **Semplicità.** Funzioni piccole, gestori condivisi fra tipi simili, un array come registro. Classi, dipendenze e astrazioni solo per una necessità concreta.
+
+## 5. Specifica tecnica
+
+### Il filtro nel plugin originale
+
+Il codice della patch è nel README. Le due righe servono a cose diverse:
+
+| Segnale | Significa | Chi lo definisce |
+| --- | --- | --- |
+| Costante `CHESHIRE_CAT_DECLARATIVE_DATA_FILTER` | Il filtro esiste | La patch della fase 1 e poi la versione dell'autore |
+| Un secondo segnale, per esempio `CHESHIRE_CAT_ACF_FIELDS_MODULE` | Il modulo ACF è integrato nel plugin originale | Solo la versione dell'autore, da concordare (§ 10). La prima versione non lo legge |
+
+Il filtro copre sia il salvataggio di un post sia la sincronizzazione massiva, perché passano entrambi da `cheshirecat_upload_to_declarative_memory`.
+
+**Controllo della patch**, in sola lettura: la costante è definita? Il file `inc/declarative-memory.php` contiene `apply_filters( 'cheshirecat_declarative_memory_data'`?
+
+| Costante | Stringa nel file | Avviso |
+| --- | --- | --- |
+| Sì | Sì | Nessuno |
+| No | No | «Filtro assente», con il rimando alle istruzioni |
+| Sì | No, o il contrario | «Patch applicata a metà», con il punto mancante |
+| — | File non trovato o non leggibile | «Impossibile verificare la patch», con il percorso cercato |
+
+Non verifica posizione né duplicati: quella diagnostica spetta all'eventuale script di riapplicazione (§ 9).
+
+### Comportamento verificato di Cheshire Cat Chatbot 2.0.3
+
+Verificato nel codice il 4 dicembre 2026:
+- `content` è `post_content` passato da `strip_shortcodes` e poi `wp_strip_all_tags`, senza il titolo, che va solo nei metadati. Fanno eccezione i prodotti WooCommerce, con «Short Description: …» e «Product Characteristics:», da cui viene lo stile dei blocchi;
+- la funzione è protetta da `try/catch (\Exception)`, che non intercetta gli `Error` di PHP;
+- al salvataggio di un post programma un evento WP-Cron; un secondo salvataggio entro 10 secondi è ignorato per via di un transient;
+- la sincronizzazione massiva gira in una richiesta AJAX dell'amministrazione;
+- per ogni post, **prima cancella** il documento per `wp_id` e **poi carica** quello nuovo: se il caricamento fallisce, il post sparisce dal Cat fino alla sincronizzazione successiva;
+- intestazione: `Requires at least: 5.8`, `Requires PHP: 7.4`.
+
+### Scoperta e lettura dei campi
+
+1. Gruppi del tipo: `acf_get_field_groups( [ 'post_type' => $tipo ] )`, ordinati per `menu_order`. Comprende i gruppi registrati nel codice con `acf_add_local_field_group`. Interfaccia e indicizzazione usano lo stesso metodo, così ogni campo selezionabile è indicizzabile e viceversa.
+2. Campi di ogni gruppo: `acf_get_fields( $gruppo )`, nell'ordine del gruppo.
+3. Si scartano i tipi non supportati e i contenitori; restano solo i campi la cui chiave è tra quelle scelte.
+4. Valore: `get_field( $campo['key'], $post->ID, false )`, per chiave e non formattato.
+
+Le regole per ogni tipo di campo e per la conversione da HTML sono nel README (*Campi supportati*).
+
+### Gestori dei tipi di campo
+
+- Un gestore per tipo: una funzione che riceve definizione, valore non formattato e post, e restituisce il testo pulito senza etichetta, o una stringa vuota per «salta». Firma nel README (*Estendere il plugin*): è un'interfaccia pubblica, non va cambiata.
+- Tipi simili condividono il gestore: `text`, `textarea` e `wysiwyg`; `relationship` e `post_object`; i tre tipi di data.
+- Un array collega ogni tipo ACF al suo gestore, estendibile con il filtro `wpca_field_handlers`. Nella fase 2 diventa un filtro del plugin originale.
+- In PHP 7.4 `mixed` non si può dichiarare come tipo: resta nel PHPDoc.
+
+### Composizione del documento
+
+Una sola funzione costruisce il testo aggiunto, usata sia dal filtro sia dall'anteprima, così ciò che si vede è ciò che si invia. L'anteprima riproduce in più la pulizia di `post_content` del plugin originale, che non la espone come funzione: se l'autore la cambia, il criterio 1 del § 7 lo fa notare.
+
+### Opzione `wpca_fields`
+
+- Struttura: `[ 'tipo' => [ 'field_…', … ] ]`, con le chiavi scelte. Un tipo è abilitato se è presente.
+- Validazione al salvataggio: solo tipi indicizzati dal plugin originale, solo chiavi esistenti per quel tipo e di un tipo supportato. Le chiavi non più esistenti si tolgono senza avvisi. Un tipo senza chiavi si toglie.
+- Un campo nuovo non si distingue da uno escluso apposta, perché si salvano solo le chiavi scelte: per questo resta fuori finché non si spunta, senza un'etichetta «nuovo». Salvare anche i campi già visti non vale la complessità.
+
+### Errori nel filtro
+
+- Se `$data['content']` manca o non è una stringa, il filtro restituisce i dati invariati.
+- Tutta l'aggiunta dei campi sta in un `try/catch (\Throwable)`. In caso di errore restituisce `$data` invariato, scrive con `error_log` e salva in `wpca_last_error` data, ID del post e messaggio, mostrati nella pagina.
+
+### Soglia di lunghezza
+
+Costante `WPCA_LENGTH_WARNING`, per esempio 20000 caratteri, da verificare al passo 2 sul limite di token del modello di embedding usato dal Cat.
+
+### Rilascio
+
+Uno zip caricato dal pannello di WordPress, costruito da un tag Git con uno script nel repository. Esclusi, tramite `.distignore` o `export-ignore` in `.gitattributes`: test, `vendor/` di sviluppo, configurazioni degli strumenti, `AGENTS/`, `AGENTS.md`, `CLAUDE.md`, `.githooks/`.
+
+## 6. Esempio di riferimento: il sito ICT
+
+Campi che entrerebbero per i tipi indicizzati, letti dal codice del tema il 2 dicembre 2026. Il plugin non contiene questi nomi: servono per il collaudo.
+
+| Tipo | Campi |
+| --- | --- |
+| `dis-service` | `short_description`, `how_to_title`, `features`, `requirements`, `get_started`, `rates`; relazioni `cluster`, `office`, `related_services`, `related_documents`. `short_description` probabilmente da togliere, perché ripete il primo paragrafo |
+| `dis-faq` | `service`: il titolo del servizio della FAQ, il guadagno principale delle relazioni |
+| `dis-event` | `short_description`, `email`, `telephone`, `location`, `attachment_1`; date `start_date`, `start_hour`, `end_date`, `end_hour`; relazioni `office`, `related_items` |
+| `dis-news` | `short_description`, `attachment_1`; relazioni `office`, `related_items` |
+| `dis-project` | `short_description`, `attachment_1`; date `start_date`, `end_date`; relazioni `office`, `related_items`, `participants` (nomi di persona: da controllare con l'anteprima) |
+| `post`, `page` | `short_description` (solo `post`); relazione `related_items` |
+| `dis-attachment` | `file`. Il campo `link` (`url`) resta fuori |
+
+- Tutte le regole di posizione del tema sono sul tipo di post, quindi il limite del README non pesa; il tema non usa campi contenitore nei post.
+- **Priorità:** servizi e allegati. Per gli allegati l'utente aggiunge `dis-attachment` ai tipi indicizzati di Cheshire Cat Chatbot; entrano descrizione e URL del file, non il testo dei PDF.
+- **Prompt:** il prompt del Cat chiede di non indicare link, perché le fonti le mostra il widget. L'URL del file aiuta il recupero, ma il modello non lo riporterà, salvo cambiare il prompt: da decidere dopo la misura.
+- **Documenti di prova:** i servizi VPN, Google Drive e FirmoSemplice, e un allegato.
+
+## 7. Verifica
+
+Sviluppo e prove nella copia locale del sito, contro un Cat locale, mai contro la produzione. Il Cat locale deve usare lo stesso modello di embedding, con le stesse dimensioni e la stessa configurazione della produzione, altrimenti i punteggi del recall non sono confrontabili. Le misure usano gli strumenti del progetto chatbot ICT, che non stanno in questo repository: l'esportazione della memoria dichiarativa, la verifica della copertura delle pagine, le fonti del recall e il monitoraggio delle risposte.
+
+### Criteri di successo, in ordine
+
+| # | Criterio | Soglia |
+| --- | --- | --- |
+| 1 | Ogni campo selezionato e non vuoto arriva intero nel Cat: anteprima e documento nella memoria esportata coincidono, a testo normalizzato | Identici per tutti i post verificati. Se fallisce, gli altri criteri non si guardano |
+| 2 | Nessun documento perso o duplicato: ogni post dei tipi abilitati ha esattamente un documento | Zero mancanti, zero duplicati |
+| 3 | Copertura del testo pubblico dei servizi | Frasi mancanti per pagina da circa 12 a 0–2, quelle residue spiegate; copertura dei servizi almeno 90% |
+| 4 | Recall sulle domande del monitoraggio | Per la domanda sulla VPN, GlobalProtect nel testo di un documento recuperato. Nessuna domanda con fonti peggiori della base |
+| 5 | Qualità delle risposte, su un'iterazione del monitoraggio con tre ripetizioni, confrontata con la base | Non peggiore oltre il rumore, nessun nuovo errore critico |
+
+La base per i criteri 3–5 è la misura del 2 dicembre 2026.
+
+**Rischio:** le pagine dei servizi passano da circa 470 a 2000–3000 caratteri in un solo vettore. Se i criteri 4 o 5 peggiorano, il passo successivo è dividere i servizi in più documenti, uno per sezione, con lo stesso `wp_id` (§ 11).
+
+### Prove sui valori salvati
+
+Dopo ogni caso, anteprima e memoria esportata (criterio 1):
+
+| Caso | Esito atteso |
+| --- | --- |
+| Modifica del solo `post_content` | Documento aggiornato, campi ACF invariati |
+| Modifica dei soli campi ACF | Documento aggiornato: `save_post` scatta e i valori sono già salvati quando WP-Cron invia |
+| Campo svuotato | Campo ed etichetta spariscono |
+| Allegato rimosso dalla Libreria media | Campo saltato, senza errori |
+| Due salvataggi entro 10 secondi | Si registra il comportamento effettivo; una sincronizzazione successiva porta sempre agli ultimi valori |
+| Sincronizzazione massiva dopo una modifica | Ultimi valori |
+
+### Robustezza della sincronizzazione
+
+Prove in locale, con il criterio 2 dopo ognuna: caricamento che fallisce (Cat locale fermato durante una sincronizzazione), sincronizzazione interrotta a metà, sincronizzazione ripetuta due volte. Il rimedio a un documento mancante è risincronizzare. Perdite frequenti sono un problema del plugin originale, da segnalare all'autore.
+
+### Test automatici
+
+- **Unità**, con PHPUnit e Brain Monkey per le funzioni WordPress:
+  - conversione da HTML con casi fissi, compresi elenchi, tabelle, HTML vuoto ed entità (`&lt;b&gt;` diventa il testo `<b>`, nessun tag di markup nel risultato);
+  - ogni gestore, con valori vuoti, non validi e post non pubblicati;
+  - titoli con apostrofi, entità e tag;
+  - formato dei blocchi: stessa riga, a capo per elenchi e tabelle, `post_content` vuoto;
+  - selezione dei campi: spuntati, nuovi che restano fuori, chiavi non più esistenti;
+  - validazione di `wpca_fields`, compreso il tipo senza chiavi;
+  - controllo della patch: le quattro combinazioni;
+  - errori: un gestore che lancia un `Error` lascia `$data` invariato e registra l'errore.
+- **Integrazione**, con `WP_UnitTestCase`, ACF attivo e gruppi registrati con `acf_add_local_field_group`: scoperta dei campi, lettura dei valori, filtro, anteprima. Un test registra cosa restituisce `acf_get_field_groups` per un gruppo con condizioni miste.
+- **Statici:** PHPCS con WordPress Coding Standards, PHPStan, e Plugin Check prima del rilascio.
+
+## 8. Passi
+
+| # | Passo | Dove | Criterio di fine |
+| --- | --- | --- | --- |
+| 0c | **Preparazione:** skill `wp-plugin-development` e `wp-plugin-directory-guidelines`; verifica del nome e dell'automazione della patch rispetto a WordPress.org; PHPUnit e PHPStan configurati accanto a PHPCS, già pronto; versione minima di ACF | Repository | Test vuoti che girano; punti del § 1 chiusi |
+| 1 | **Prova del filtro e anteprima:** patch applicata a mano in locale; aggancio al filtro con un elenco di chiavi provvisorio; comando `preview` | Locale | Con il filtro registrato il testo inviato cambia, senza resta identico. L'anteprima di un servizio mostra i campi attesi |
+| 2 | **Estrazione dei campi:** scoperta, gestori, campo `file`, conversione HTML | Locale | Casi fissi superati; anteprima corretta sui documenti di prova (§ 6). Decidere se servono le intestazioni delle tabelle o i rientri degli elenchi annidati; verificare la soglia di lunghezza e le etichette di una pagina inglese |
+| 3 | **Verifica dell'indicizzazione** dei documenti di prova verso il Cat locale, con le prove del § 7 | Locale | Criteri 1 e 2; prove sui valori salvati superate; esiti della robustezza annotati |
+| 4 | **Interfaccia:** tipi, campi, avvisi, anteprima | Locale | Interfaccia completa, nessun avviso PHP, opzione validata |
+| 5 | **Pilota:** plugin installato, patch applicata a mano, aggiornamenti automatici di Cheshire Cat Chatbot spenti, sincronizzazione dei soli documenti di prova | Produzione | Nessun avviso sul filtro; criteri 1 e 2 su quei documenti |
+| 6 | **Sincronizzazione completa e misura:** tutti i servizi e gli allegati, criteri 1–5; README, `readme.txt` e file della patch completi | Produzione | Tutti i criteri soddisfatti. **Fine del progetto** |
+| 7 | *Facoltativo:* automazione della patch (§ 9), solo se la misura conferma il beneficio | Locale, poi produzione | Prove del § 9 superate |
+| 8 | *Facoltativo:* proposta all'autore (§ 10) | GitHub | Risposta dell'autore |
+| 9 | *Facoltativo:* migrazione alla versione dell'autore (§ 10) | Produzione | Testo identico nell'anteprima, plugin separato disattivato, copertura invariata |
+
+## 9. Automazione della patch (facoltativa, dopo la misura)
+
+Un aggiornamento di Cheshire Cat Chatbot cancella le due righe; uno script può rimetterle. È la parte più laboriosa e non serve a capire se la soluzione funziona: si fa solo dopo il passo 6. Il rischio da evitare è un file PHP scritto male dentro un altro plugin, che manda il sito in errore fatale. Requisiti:
+
+1. **Inserimento per ancore, non con `patch`:** prima della riga con `$client->createMemoryPoint('declarative', $data);` e dopo `define( 'CHESHIRE_CAT_VERSION', … );`.
+2. **Stato controllato su entrambi i punti:** entrambi gli inserti presenti una volta e al posto giusto → «già applicata»; nessuno presente e ancore trovate una volta → applica; uno solo, ripetuto o fuori posto → errore «patch parziale o alterata», nessuna modifica; ancora assente o ripetuta → errore «plugin cambiato», nessuna modifica.
+3. **Sintassi validata prima di scrivere**, con `token_get_all( $codice, TOKEN_PARSE )`, senza `exec`. Se la validazione non è possibile, si ferma.
+4. **Tutto o niente:** copia di riserva dei due file con data e versione nel nome; se la seconda scrittura fallisce, si ripristina la prima.
+5. **Verifica finale** rileggendo i file; codice di uscita 0 solo se la patch è applicata o era già presente.
+6. **Dove:** un pulsante «Riapplica la patch» nella pagina del plugin (`manage_options`, nonce, `WP_Filesystem`, con `request_filesystem_credentials()` se il metodo non è `direct`) e il comando `wp cheshire-acf-fields patch`, con la stessa funzione. Si prova prima il pulsante; se in produzione non riesce a scrivere, resta il comando.
+7. **Cosa non si fa:** riapplicarla da solo con `upgrader_process_complete`, cioè riscrivere i file di un altro plugin senza che nessuno guardi l'esito.
+
+Prove: applicazione sulla 2.0.3; seconda esecuzione senza modifiche; inserto singolo, duplicato o spostato; ancora tolta; inserto con errore di sintassi; seconda scrittura che fallisce; cartella non scrivibile; esito annotato sulla 2.0.1 di `main`.
+
+## 10. Fase 2: proposta all'autore (facoltativa)
+
+1. **Issue** su `webgrafia/cheshire-cat-chatbot`: i contenuti in campi ACF non arrivano alla memoria dichiarativa, con la misura del § 2 e la soluzione proposta.
+2. **Base della pull request da concordare:** `main` è alla 2.0.1, WordPress.org alla 2.0.3. Non si apre la pull request su una base che non contiene la versione distribuita.
+3. **Pull request**, se l'autore è interessato: il filtro e la costante; un modulo `inc/acf-fields.php`, caricato solo con ACF attivo, con il codice della fase 1 adattato al namespace `webgrafia\cheshirecat`, anteprima compresa; l'interfaccia nella sezione della memoria dichiarativa, con l'opzione `cheshire_plugin_declarative_memory_acf_fields`; il secondo segnale e una condizione «impostazioni attive» da concordare; README e changelog.
+4. **Convivenza durante il passaggio**, da scrivere solo dopo l'accordo: se il secondo segnale c'è ma il modulo integrato non ha impostazioni, questo plugin continua ad agire e invita a trasferire la scelta; quando il modulo ha impostazioni attive, smette di agire, per non aggiungere i campi due volte, e chiede di essere disattivato.
+5. **Migrazione:** stessi tipi e campi nel backoffice di Cheshire Cat Chatbot (se l'autore accetta, il modulo può proporre la scelta letta da `wpca_fields`); anteprima identica su alcuni post; disattivazione di questo plugin; aggiornamenti automatici di nuovo attivi; copertura invariata.
+
+## 11. Estensioni future
+
+Ognuna da decidere e misurare a parte.
+
+- **Divisione dei documenti lunghi:** più documenti per post, uno per sezione, con lo stesso `wp_id`. Serve un filtro che accetti più documenti, circa 10 righe nel plugin originale.
+- **Campi contenitore** (`group`, `repeater`, `flexible_content`) e **`clone`:** non si leggono con `get_field( chiave_sottocampo )`. Serve una ricorsione che attraversi insieme definizioni e valori, con il percorso nell'etichetta, per esempio «Orari – riga 2 – Lunedì». I `clone` seamless o con prefisso richiedono prove dedicate.
+- **Regole di posizione diverse dal tipo di post:** all'indicizzazione `acf_get_field_groups( [ 'post_id' => … ] )`; nell'interfaccia tutti i gruppi che nominano il tipo, segnalando quelli condizionali. Interfaccia e indicizzazione devono restare coerenti.
+- **Etichette delle scelte** di `select`, `radio`, `checkbox` e `button_group`.
+- **Testo dei PDF allegati:** servirebbero una libreria di estrazione con licenza compatibile, la gestione dei PDF scansionati e probabilmente la divisione dei documenti. L'alternativa leggera è editoriale: una descrizione di 2–3 frasi nel `post_content` di ogni allegato.

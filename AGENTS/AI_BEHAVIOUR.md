@@ -2,14 +2,14 @@
 
 Direttive concordate con l'utente il 4 dicembre 2026. Si applicano a tutte le AI che lavorano a questo progetto e sono richiamate da AGENTS.md e CLAUDE.md.
 
-Leggere anche [TODO_PianoCampiACFCheshireCat.md](../TODO_PianoCampiACFCheshireCat.md), che contiene la specifica funzionale, le prove e i passi del progetto. Le istruzioni esplicite dell'utente prevalgono sulle indicazioni di questi documenti. In particolare, la pubblicabilità su WordPress.org è un requisito certo, anche dove il piano la descrive ancora come una possibilità futura.
+La specifica, le decisioni, le verifiche e i passi del progetto sono in [PROJECT.md](PROJECT.md); il comportamento visibile a chi usa il plugin è nel [README](../README.md). Le istruzioni esplicite dell'utente prevalgono sulle indicazioni di questi documenti.
 
 ## Bootstrap della sessione
 
 Eseguire una sola volta all'inizio della sessione. Ripeterlo solo su richiesta esplicita dell'utente, per esempio «ricarica gli agenti» o «rileggi AGENTS».
 
 1. Leggere questo file.
-2. Leggere il piano [TODO_PianoCampiACFCheshireCat.md](../TODO_PianoCampiACFCheshireCat.md). Il file è escluso da Git: se manca, segnalarlo e chiedere all'utente.
+2. Leggere [PROJECT.md](PROJECT.md) e il [README](../README.md).
 3. Leggere [ISSUES_TODO.md](ISSUES_TODO.md), se esiste.
 4. Leggere [GIT_WORKFLOW.md](GIT_WORKFLOW.md) solo quando il compito comprende branch, commit o pull request.
 5. Rispondere con `Bootstrap completato`, l'elenco dei file letti, quelli mancanti e il numero di issue aperte per priorità.
@@ -19,11 +19,12 @@ Eseguire una sola volta all'inizio della sessione. Ripeterlo solo su richiesta e
 | File | Contenuto | In Git |
 | --- | --- | --- |
 | `AGENTS.md`, `CLAUDE.md` (nella root) | Punti di ingresso: rimandano a questo file | Sì |
+| `README.md` (nella root) | Documentazione pubblica: requisiti, patch, configurazione, campi supportati, limiti, ripristino, sviluppo | Sì |
 | `AGENTS/AI_BEHAVIOUR.md` | Direttive, bootstrap e gestione delle issue | Sì |
+| `AGENTS/PROJECT.md` | Specifica tecnica, decisioni, fasi, verifiche e passi | Sì |
 | `AGENTS/GIT_WORKFLOW.md` | Branch, commit e pull request | Sì |
 | `AGENTS/ISSUES_TODO.md` | Issue aperte e decisioni non ancora prese | No, locale |
 | `AGENTS/ISSUES_RESOLVED.md` | Archivio delle issue risolte | No, locale |
-| `TODO_PianoCampiACFCheshireCat.md` (nella root) | Specifica funzionale, prove e passi | No, locale |
 
 Ogni informazione ha un solo file di riferimento: non copiarla in un altro, ma rimandare a quello.
 
@@ -43,7 +44,7 @@ Registrare in `AGENTS/ISSUES_TODO.md` il lavoro concreto emerso durante le attiv
 
 Le priorità sono `Critica`, `Alta`, `Media` e `Bassa`, secondo l'impatto. Quando un'issue è risolta, spostarla in `AGENTS/ISSUES_RESOLVED.md` aggiungendo la data di risoluzione, un riepilogo della soluzione e l'eventuale commit. Se uno dei due file non esiste, crearlo.
 
-Le decisioni prese con l'utente vanno nel piano, non nelle issue.
+Le decisioni prese con l'utente vanno in `PROJECT.md` o nel README, non nelle issue. Poiché questi file sono nel repository, non scriverci credenziali, dettagli dell'infrastruttura di produzione, percorsi locali o riferimenti a materiale privato.
 
 ## 1. Plugin semplice e pubblicabile su WordPress.org
 
@@ -75,14 +76,14 @@ Usare ulteriori skill WordPress quando il lavoro lo richiede. Se una skill neces
 ## 4. Perimetro della prima versione
 
 - Realizzare una pagina di impostazioni, una sola opzione di configurazione (`wpca_fields`), l'aggancio al filtro, l'estrazione dei campi, l'anteprima, gli avvisi e le istruzioni della patch manuale.
-- Rispettare i tipi di campo e i limiti concordati nel piano.
+- Rispettare i tipi di campo e i limiti descritti nel README e in `PROJECT.md`.
 - Rimandare automazione della patch, campi contenitore, estrazione del testo dei PDF, divisione dei documenti e integrazioni future alle estensioni successive.
 - Non implementare la convivenza con un futuro modulo dell'autore finché la sua interfaccia non è stata concordata.
 
 ## 5. Architettura essenziale
 
 - Preferire funzioni piccole, gestori condivisi fra tipi simili e un semplice array come registro dei gestori.
-- Consentire l'estensione dei gestori tramite il filtro previsto dal piano.
+- Consentire l'estensione dei gestori tramite il filtro `wpca_field_handlers`.
 - Aggiungere classi, dipendenze o livelli di astrazione solo quando risolvono una necessità concreta del progetto.
 
 ## 6. Codice generico
@@ -106,13 +107,13 @@ Usare ulteriori skill WordPress quando il lavoro lo richiede. Se una skill neces
 - Preferire le API WordPress; eventuali query SQL con valori variabili devono usare `$wpdb->prepare`.
 - Escludere i campi `password` e proteggere credenziali e segreti, senza stamparli o inserirli nel repository.
 - Non presumere che un campo ACF sia pubblico solo perché il post è pubblicato. L'anteprima deve permettere all'amministratore di controllare cosa verrà inviato.
-- Per le relazioni, includere soltanto i titoli dei post collegati con stato `publish`, secondo il piano.
+- Per le relazioni, includere soltanto i titoli dei post collegati con stato `publish`.
 
-## 9. Estrazione conforme al piano
+## 9. Estrazione conforme alla specifica
 
 - Salvare le selezioni tramite chiavi ACF e leggere i valori non formattati.
 - Includere soltanto i campi selezionati dei tipi ammessi, rispettando ordine ed etichette.
-- Applicare le regole del piano per testo, email, file, relazioni, date e conversione dell'HTML in testo semplice.
+- Applicare le regole del README (*Campi supportati*) per testo, email, file, relazioni, date e conversione dell'HTML in testo semplice.
 - Saltare valori vuoti o non validi secondo le regole di ciascun gestore.
 - I campi aggiunti successivamente restano esclusi finché non vengono selezionati.
 - Usare le etichette ACF e i formati di data concordati senza dipendenze dalla lingua del sito.
@@ -122,7 +123,7 @@ Usare ulteriori skill WordPress quando il lavoro lo richiede. Se una skill neces
 - Condividere la logica di estrazione e composizione fra anteprima e indicizzazione.
 - L'anteprima non invia dati al Cat e deve riprodurre il documento finale, compresa la pulizia del contenuto originale effettuata dal plugin principale.
 - Segnalare dipendenze mancanti, hook assente, patch parziale e configurazioni non più applicabili.
-- Non dichiarare verificata la presenza effettiva del filtro basandosi soltanto sulla costante: applicare il controllo concordato nel piano.
+- Non dichiarare verificata la presenza effettiva del filtro basandosi soltanto sulla costante: applicare il controllo descritto in `PROJECT.md` (§ 5).
 
 ## 11. Patch separata e documentata
 
@@ -133,14 +134,14 @@ Usare ulteriori skill WordPress quando il lavoro lo richiede. Se una skill neces
 
 ## 12. Compatibilità, licenza e traduzioni
 
-- Verificare e dichiarare le versioni minime di WordPress, PHP, ACF e Cheshire Cat Chatbot senza assumere come confermate quelle ancora da verificare nel piano.
+- Dichiarare le versioni minime indicate nel README (*Requisiti*). WordPress 5.8 e PHP 7.4 sono verificate; la versione minima di ACF va confermata prima di dichiararla.
 - Mantenere la licenza `GPL-3.0-or-later`, coerente tra intestazione, documentazione e `LICENSE`, e verificare la compatibilità delle dipendenze e degli asset distribuiti.
 - Rendere traducibili le stringhe dell'interfaccia con il text domain `wp-cheshire-acf-fields`.
 - Gestire attivazione, disattivazione e disinstallazione tramite i meccanismi WordPress. Alla disinstallazione eliminare solo le opzioni appartenenti a questo plugin.
 
 ## 13. Verifiche proporzionate e documentate
 
-- Eseguire i test unitari e di integrazione pertinenti alle modifiche, secondo i casi definiti nel piano.
+- Eseguire i test unitari e di integrazione pertinenti alle modifiche, secondo i casi definiti in `PROJECT.md` (§ 7).
 - Verificare in particolare conversione HTML, gestori, selezione dei campi, validazione dell'opzione, scoperta ACF, filtro e corrispondenza dell'anteprima.
 - Eseguire PHPCS con WordPress Coding Standards, PHPStan e Plugin Check prima del rilascio.
 - Riportare i controlli realmente eseguiti, i risultati e i limiti. Non dichiarare superata una verifica mai effettuata.
@@ -149,7 +150,7 @@ Usare ulteriori skill WordPress quando il lavoro lo richiede. Se una skill neces
 ## 14. Collaudo locale prima della produzione
 
 - Sviluppare e collaudare nella copia locale contro il Cat locale, con configurazione di embedding coerente con quella usata per il confronto.
-- Procedere dai pochi documenti rappresentativi al pilota e alla misura completa, seguendo l'ordine del piano.
+- Procedere dai pochi documenti rappresentativi al pilota e alla misura completa, seguendo i passi di `PROJECT.md` (§ 8).
 - Verificare la corrispondenza fra anteprima e memoria, l'assenza di documenti persi o duplicati e la qualità del recupero e delle risposte.
 - Distinguere le prove locali dalle operazioni in produzione e svolgere queste ultime solo nell'ambito autorizzato dall'utente.
 
@@ -162,6 +163,6 @@ Usare ulteriori skill WordPress quando il lavoro lo richiede. Se una skill neces
 
 ## 16. Conclusione verificabile
 
-- Considerare conclusa la prima versione quando collaudo, misure e documentazione previsti fino al passo 6 del piano sono completi, con i requisiti di pubblicabilità verificati.
+- Considerare conclusa la prima versione quando collaudo, misure e documentazione previsti fino al passo 6 di `PROJECT.md` sono completi, con i requisiti di pubblicabilità verificati.
 - L'automazione della patch, la risposta dell'autore e la migrazione futura non bloccano la conclusione della prima versione.
 - Segnalare esplicitamente eventuali criteri non soddisfatti, evitando di presentare il lavoro come completo se mancano verifiche richieste.

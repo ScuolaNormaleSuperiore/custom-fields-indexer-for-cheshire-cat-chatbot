@@ -1,6 +1,175 @@
-# WP-Cheshire-ACF-Fields
+# WP Cheshire ACF Fields
 
-## Standard di codice
+Aggiunge i campi ACF scelti dall'amministratore ai documenti che il plugin [Cheshire Cat Chatbot](https://github.com/webgrafia/cheshire-cat-chatbot) invia alla memoria dichiarativa di [Cheshire Cat AI](https://cheshirecat.ai/).
+
+Cheshire Cat Chatbot indicizza solo il contenuto principale dei post (`post_content`). Se un tema tiene parti importanti delle pagine in campi ACF, il chatbot non le conosce. Questo plugin le aggiunge al testo indicizzato, senza cambiare né il contenuto principale né i metadati.
+
+**Stato:** in sviluppo, nessuna versione rilasciata.
+
+## Requisiti
+
+| Componente | Versione minima |
+| --- | --- |
+| WordPress | 5.8 |
+| PHP | 7.4 |
+| Advanced Custom Fields | 5.x, gratuito o PRO (da confermare) |
+| Cheshire Cat Chatbot | 2.0.3 **con il filtro `cheshirecat_declarative_memory_data`** (vedi sotto) |
+
+### Il filtro richiesto in Cheshire Cat Chatbot
+
+Cheshire Cat Chatbot, fino alla 2.0.3, non offre un filtro sul documento che invia al Cat. Serve una modifica di due righe, che è stata proposta all'autore. Finché non è inclusa in una versione ufficiale, va applicata a mano:
+
+1. in `inc/declarative-memory.php`, nella funzione `cheshirecat_upload_to_declarative_memory`, subito prima della riga `$response = $client->createMemoryPoint('declarative', $data);`:
+
+   ```php
+   $data = apply_filters( 'cheshirecat_declarative_memory_data', $data, $post );
+   ```
+2. in `cheshire-cat-chatbot.php`, subito dopo la riga `define( 'CHESHIRE_CAT_VERSION', … );`:
+
+   ```php
+   define( 'CHESHIRE_CAT_DECLARATIVE_DATA_FILTER', true );
+   ```
+
+Il repository conterrà anche il file `cheshire-cat-chatbot-hook.patch` con le stesse due righe.
+
+Da sapere:
+- **ogni aggiornamento di Cheshire Cat Chatbot cancella la modifica**, che va riapplicata. Conviene spegnere gli aggiornamenti automatici di quel plugin e riapplicare la patch subito dopo ogni aggiornamento manuale;
+- la pagina di questo plugin dice se il filtro c'è: controlla sia la costante sia la riga del filtro nel file, e segnala anche una patch applicata a metà;
+- gli scanner di integrità dei plugin, come Wordfence, segnaleranno i due file come modificati;
+- senza funzioni agganciate, il filtro restituisce i dati invariati: la patch da sola non cambia niente.
+
+## Come funziona
+
+Il plugin si aggancia al filtro `cheshirecat_declarative_memory_data`. Quando Cheshire Cat Chatbot indicizza un post, al salvataggio o nella sincronizzazione massiva, il plugin aggiunge dopo `post_content` i campi ACF scelti per quel tipo di post. L'invio al Cat resta di Cheshire Cat Chatbot: questo plugin non fa chiamate a servizi esterni.
+
+Ogni campo diventa un blocco «Etichetta: valore», con l'etichetta ACF, nello stesso stile che Cheshire Cat Chatbot usa per i prodotti WooCommerce. I blocchi sono separati da una riga vuota. Se il valore inizia con un elenco o una tabella, dopo l'etichetta si va a capo:
+
+```text
+<post_content>
+
+Ufficio: Servizio Sistemi Informativi
+
+Prerequisiti: Essere dipendenti o collaboratori.
+Avere un account istituzionale.
+
+Funzionalità:
+- Accesso remoto sicuro alle risorse interne
+- Connessione alle workstation di ricerca
+```
+
+- `post_content` arriva al Cat come lo prepara Cheshire Cat Chatbot; i metadati (`origin`, `url`, `wp_id`, `title`) restano invariati, quindi il widget mostra le fonti come prima.
+- Se `post_content` è vuoto, il documento inizia dal primo campo.
+- I campi vuoti si saltano, anche quando contengono solo HTML vuoto come `<p></p>`.
+- Senza ACF, senza impostazioni, o in caso di errore interno, il documento resta quello originale. Un errore viene scritto nel log di PHP e mostrato nella pagina del plugin.
+
+## Configurazione
+
+La pagina è in **Impostazioni → WP Cheshire ACF Fields** ed è riservata agli amministratori (`manage_options`).
+
+- **Tipi di post:** sono proposti solo i tipi già indicizzati da Cheshire Cat Chatbot che hanno almeno un campo ACF supportato. All'inizio nessun tipo è abilitato.
+- **Campi:** sotto ogni tipo abilitato, una casella per ogni campo supportato, con etichetta e nome. Quando si abilita un tipo, tutti i suoi campi sono già spuntati: basta togliere quelli che non servono.
+- **Campi aggiunti in seguito** al tema o ai gruppi ACF: compaiono non spuntati e non entrano finché non si spuntano e si salva.
+- **Rinominare un campo** non rompe la scelta, perché si salvano le chiavi ACF (`field_…`), non i nomi. Le chiavi di campi eliminati si tolgono da sole al salvataggio successivo.
+- **Togliere la spunta a tutti i campi** di un tipo equivale a disabilitarlo.
+- **Dopo ogni modifica** alle impostazioni o ai campi ACF del tema, va rilanciata la sincronizzazione massiva di Cheshire Cat Chatbot per i tipi interessati: i documenti già nel Cat si aggiornano solo così, o con un nuovo salvataggio del post.
+
+### Riservatezza
+
+Un campo non è necessariamente pubblico solo perché il post è pubblicato: il tema potrebbe non mostrarlo. Prima di abilitare un tipo, controlla con l'anteprima che non entrino dati interni. Attenzione in particolare alle relazioni verso persone, che portano nel Cat dei nomi.
+
+## Campi supportati
+
+Il plugin trova i campi con le API di ACF (`acf_get_field_groups` per il tipo di post, poi `acf_get_fields`), nell'ordine dei gruppi e dei campi. Legge i valori **non formattati**, per chiave, così non passano dai filtri di `the_content`.
+
+| Tipo ACF | Cosa entra nel testo |
+| --- | --- |
+| `text`, `textarea`, `wysiwyg` | Il testo, convertito come descritto sotto |
+| `email` | L'indirizzo |
+| `file` | Titolo, descrizione (o, se manca, didascalia) e URL assoluto dell'allegato. Non il contenuto del file. Se l'allegato non esiste più, il campo si salta |
+| `relationship`, `post_object` | I titoli dei post collegati **pubblicati**, separati da «, », nell'ordine salvato. Né contenuto né URL. Se nessun post collegato è pubblicato, il campo si salta |
+| `date_picker`, `date_time_picker`, `time_picker` | La data o l'ora in ISO 8601 (`2026-12-02`, `2026-12-02 14:30`, `14:30`), senza conversione di fuso orario. I valori non validi si saltano |
+
+Titoli di post collegati e allegati si leggono da `post_title` e si puliscono come il testo, senza passare dal filtro `the_title`.
+
+**Tipi non supportati:**
+
+| Tipo ACF | Perché |
+| --- | --- |
+| `password` | Mai: è un segreto |
+| `url`, `link`, `oembed`, `page_link` | Link esterni o ad altre pagine |
+| `image`, `gallery` | Nessun testo utile |
+| `taxonomy`, `user` | ID di termini o utenti; i nomi degli utenti possono non essere pubblici |
+| `select`, `radio`, `checkbox`, `button_group` | Valori tecnici delle scelte |
+| `true_false`, `number`, `range` | Valori senza contesto |
+| `color_picker`, `google_map` e altri tipi di mappa | Valori tecnici |
+| `message`, `tab`, `accordion` | Elementi di impaginazione |
+| `group`, `repeater`, `flexible_content`, `clone` | Non ancora supportati |
+| Tipi aggiunti da altri plugin | Non supportati, salvo un gestore aggiunto con il filtro `wpca_field_handlers` |
+
+### Conversione da HTML a testo
+
+Il risultato è testo semplice, senza markup. La pulizia segue quella che Cheshire Cat Chatbot applica a `post_content`, con un passo prima per non perdere la struttura:
+
+1. i tag di struttura diventano testo: paragrafi, `br`, titoli e `div` diventano a capo; ogni voce di elenco diventa una riga che inizia con «- »; le celle di tabella sono separate da « | », una riga per riga;
+2. `strip_shortcodes`;
+3. `wp_strip_all_tags`, che toglie tutti gli altri tag e lascia il testo dei link, senza URL;
+4. decodifica delle entità HTML in UTF-8 (`&nbsp;` diventa uno spazio). Avviene per ultima: un testo scritto come `&lt;b&gt;` resta il testo letterale `<b>`;
+5. spazi multipli ridotti a uno, al massimo una riga vuota consecutiva.
+
+## Anteprima
+
+Mostra, per un post, il documento che verrebbe inviato al Cat, **senza inviare niente**: testo completo, campi inclusi (chiave, etichetta, tipo, lunghezza), campi saltati con il motivo e lunghezza totale. Sopra una soglia di lunghezza compare un avviso, perché il documento diventa un solo vettore e i modelli di embedding hanno un limite di token. Il testo non viene mai troncato.
+
+- Nella pagina del plugin, scegliendo un post pubblicato di un tipo abilitato.
+- Da terminale: `wp cheshire-acf-fields preview <post_id>`. Accetta qualsiasi ID, ma segnala se il post non verrebbe indicizzato.
+
+L'anteprima usa lo stesso codice dell'indicizzazione. La pulizia di `post_content` invece riproduce quella di Cheshire Cat Chatbot 2.0.3: se una versione futura la cambia, anteprima e documento inviato possono differire.
+
+## Avvisi nella pagina del plugin
+
+- Filtro assente, patch applicata a metà, o file di Cheshire Cat Chatbot non leggibile.
+- ACF non attivo.
+- Errore durante l'ultima indicizzazione, con data, post e messaggio.
+- Un tipo abilitato che Cheshire Cat Chatbot non indicizza più, o che non ha più campi supportati.
+
+## Limiti noti
+
+- Sono trovati con certezza solo i gruppi ACF con regole di posizione sul **tipo di post**. Gruppi legati a un modello di pagina, a una categoria o a un singolo post possono non comparire. Per un gruppo con condizioni miste vale ciò che ACF restituisce per il tipo di post; nei post a cui non si applica, i suoi campi sono vuoti e vengono saltati.
+- I campi contenitore (`group`, `repeater`, `flexible_content`, `clone`) non sono supportati.
+- Il contenuto dei file allegati, per esempio il testo dei PDF, non viene indicizzato.
+- Le etichette sono nella lingua dell'amministrazione, perché l'indicizzazione gira in WP-Cron o in AJAX. In un sito multilingue una pagina inglese può avere etichette italiane, o il contrario. Il testo dei campi resta nella lingua del post.
+- I titoli dei post collegati sono quelli del momento dell'indicizzazione: se cambiano, i documenti che li citano si aggiornano alla sincronizzazione successiva.
+- Cheshire Cat Chatbot non decodifica le entità HTML di `post_content`, mentre questo plugin le decodifica nei campi ACF.
+- I prodotti WooCommerce, che Cheshire Cat Chatbot tratta in modo particolare, non sono riprodotti dall'anteprima.
+
+## Disattivazione e ripristino
+
+- **Codice:** disattivando il plugin, i nuovi invii contengono solo `post_content`.
+- **Dati già nel Cat:** disattivare il plugin, togliere un campo o disabilitare un tipo **non toglie dal Cat il testo già inviato.** Per tornare ai documenti originali, rilancia la sincronizzazione massiva di Cheshire Cat Chatbot per i tipi interessati.
+- **Patch:** senza questo plugin non ha effetto; sparisce al prossimo aggiornamento di Cheshire Cat Chatbot, se non la si riapplica.
+- **Disinstallazione:** cancella le opzioni del plugin (`wpca_*`).
+
+## Estendere il plugin
+
+Il filtro `wpca_field_handlers` permette di aggiungere o sostituire il gestore di un tipo di campo ACF, anche di tipi definiti da altri plugin. Riceve l'array che collega ogni tipo al suo gestore. Un gestore ha questa firma:
+
+```php
+/**
+ * @param array   $field     Definizione del campo ACF.
+ * @param mixed   $raw_value Valore non formattato.
+ * @param WP_Post $post      Post indicizzato.
+ * @return string Testo pulito, senza etichetta; stringa vuota per saltare il campo.
+ */
+function ( array $field, $raw_value, WP_Post $post ): string
+```
+
+Etichetta, formato del blocco e ordine sono gestiti dal plugin.
+
+## Sviluppo
+
+La specifica, le decisioni e i passi del progetto sono in [AGENTS/PROJECT.md](AGENTS/PROJECT.md).
+
+### Standard di codice
 
 La configurazione PHPCS deriva dal progetto `rag-interaction-logger-monitor`,
 con text domain `wp-cheshire-acf-fields` e prefisso `wpca_`.
@@ -20,7 +189,7 @@ I parametri di compatibilità sono WordPress 5.8 e PHP 7.4, come dichiarato
 da Cheshire Cat Chatbot 2.0.3. Come nel progetto sorgente, le dipendenze
 PHPCompatibility sono predisposte, ma il ruleset attiva soltanto lo standard `WordPress`.
 
-## Hook Git
+### Hook Git
 
 Attivare gli hook una volta per ogni clone:
 
@@ -47,3 +216,7 @@ chmod +x .githooks/pre-commit .githooks/commit-msg .githooks/check-staged-secret
 
 Gli hook non modificano file o indice Git. Le impostazioni locali degli hook
 non vengono trasferite automaticamente quando si clona il repository.
+
+## Licenza
+
+GPL-3.0-or-later, come Cheshire Cat Chatbot. Vedi [LICENSE](LICENSE).
