@@ -7,15 +7,23 @@
 		"php": ">=7.4"
 	},
 	"require-dev": {
+		"brain/monkey": "~2.6",
 		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+		"php-stubs/acf-pro-stubs": "~6.0",
+		"php-stubs/wp-cli-stubs": "~2.10",
 		"phpcompatibility/php-compatibility": "^9.3",
 		"phpcompatibility/phpcompatibility-wp": "^2.1",
+		"phpstan/phpstan": "~2.1",
+		"phpunit/phpunit": "~9.6",
 		"squizlabs/php_codesniffer": "^3.10",
+		"szepeviktor/phpstan-wordpress": "~2.0",
 		"wp-coding-standards/wpcs": "^3.1"
 	},
 	"scripts": {
 		"lint": "phpcs --standard=phpcs.xml.dist",
-		"lint:php": "@lint"
+		"lint:php": "@lint",
+		"phpstan": "phpstan analyse --memory-limit=1G",
+		"test:unit": "phpunit --testsuite unit"
 	},
 	"config": {
 		"allow-plugins": {

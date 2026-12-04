@@ -44,7 +44,7 @@ Sul sito ICT della Scuola Normale il tema tiene le sezioni delle pagine dei serv
 
 **Perimetro della prima versione:** una pagina di impostazioni, una sola opzione di configurazione, l'aggancio al filtro, l'estrazione dei campi, l'anteprima, gli avvisi e le istruzioni per la patch manuale.
 
-**Fuori dalla prima versione:** l'automazione della patch, la convivenza con un futuro modulo dell'autore, i campi contenitore, le regole di posizione diverse dal tipo di post, il testo dei PDF, la divisione dei documenti lunghi (§ 11).
+**Fuori dalla prima versione:** l'automazione della patch, la convivenza con un futuro modulo dell'autore, il campo contenitore `group`, le regole di posizione diverse dal tipo di post, il testo dei PDF, la divisione dei documenti lunghi (§ 11).
 
 **Il progetto è concluso al passo 6** (§ 8): collaudo, misura superata, documentazione completa. Automazione della patch, risposta dell'autore e migrazione non bloccano la conclusione.
 
@@ -197,6 +197,7 @@ Prove in locale, con il criterio 2 dopo ognuna: caricamento che fallisce (Cat lo
   - errori: un gestore che lancia un `Error` lascia `$data` invariato e registra l'errore.
 - **Integrazione**, con `WP_UnitTestCase`, ACF attivo e gruppi registrati con `acf_add_local_field_group`: scoperta dei campi, lettura dei valori, filtro, anteprima. Un test registra cosa restituisce `acf_get_field_groups` per un gruppo con condizioni miste.
 - **Statici:** PHPCS con WordPress Coding Standards, PHPStan, e Plugin Check prima del rilascio.
+- **Stub di ACF per PHPStan:** `php-stubs/acf-pro-stubs`. Su Packagist non c'è un pacchetto mantenuto solo per ACF gratuito (`paulthewalton/acf-stubs` è abbandonato e rimanda a questo; verifica del 4 dicembre 2026). Gli stub comprendono anche le funzioni di PRO, quindi PHPStan non segnala il loro uso: se ne accorgono i test di integrazione, che girano su ACF gratuito.
 
 ## 8. Passi
 
@@ -240,7 +241,7 @@ Prove: applicazione sulla 2.0.3; seconda esecuzione senza modifiche; inserto sin
 Ognuna da decidere e misurare a parte.
 
 - **Divisione dei documenti lunghi:** più documenti per post, uno per sezione, con lo stesso `wp_id`. Serve un filtro che accetti più documenti, circa 10 righe nel plugin originale.
-- **Campi contenitore** (`group`, `repeater`, `flexible_content`) e **`clone`:** non si leggono con `get_field( chiave_sottocampo )`. Serve una ricorsione che attraversi insieme definizioni e valori, con il percorso nell'etichetta, per esempio «Orari – riga 2 – Lunedì». I `clone` seamless o con prefisso richiedono prove dedicate.
+- **Campo contenitore `group`:** i sottocampi non si leggono con `get_field( chiave_sottocampo )`. Serve una ricorsione che attraversi insieme definizioni e valori, con il percorso nell'etichetta, per esempio «Contatti – Telefono». I tipi di ACF PRO (`repeater`, `flexible_content`, `clone`, `gallery`) restano fuori: il plugin gestisce solo ACF gratuito (§ 1).
 - **Regole di posizione diverse dal tipo di post:** all'indicizzazione `acf_get_field_groups( [ 'post_id' => … ] )`; nell'interfaccia tutti i gruppi che nominano il tipo, segnalando quelli condizionali. Interfaccia e indicizzazione devono restare coerenti.
 - **Etichette delle scelte** di `select`, `radio`, `checkbox` e `button_group`.
 - **Testo dei PDF allegati:** servirebbero una libreria di estrazione con licenza compatibile, la gestione dei PDF scansionati e probabilmente la divisione dei documenti. L'alternativa leggera è editoriale: una descrizione di 2–3 frasi nel `post_content` di ogni allegato.

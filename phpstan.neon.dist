@@ -1,0 +1,20 @@
+# PHPStan configuration. Run with: composer phpstan
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+	level: 8
+	# Analyse as the minimum supported PHP version, not the PHP running PHPStan.
+	phpVersion: 70400
+	paths:
+		- .
+	excludePaths:
+		- vendor/
+		- node_modules (?)
+		- build (?)
+		- dist (?)
+	scanFiles:
+		# ACF has no free-only stubs: the PRO ones also declare PRO functions (see AGENTS/PROJECT.md, section 7).
+		- vendor/php-stubs/acf-pro-stubs/acf-pro-stubs.php
+		- vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php
+		- vendor/php-stubs/wp-cli-stubs/wp-cli-commands-stubs.php

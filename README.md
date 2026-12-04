@@ -97,13 +97,14 @@ Titoli di post collegati e allegati si leggono da `post_title` e si puliscono co
 | --- | --- |
 | `password` | Mai: è un segreto |
 | `url`, `link`, `oembed`, `page_link` | Link esterni o ad altre pagine |
-| `image`, `gallery` | Nessun testo utile |
+| `image` | Nessun testo utile |
 | `taxonomy`, `user` | ID di termini o utenti; i nomi degli utenti possono non essere pubblici |
 | `select`, `radio`, `checkbox`, `button_group` | Valori tecnici delle scelte |
 | `true_false`, `number`, `range` | Valori senza contesto |
 | `color_picker`, `google_map` e altri tipi di mappa | Valori tecnici |
 | `message`, `tab`, `accordion` | Elementi di impaginazione |
-| `group`, `repeater`, `flexible_content`, `clone` | Non ancora supportati |
+| `group` | Non ancora supportato |
+| `repeater`, `flexible_content`, `clone`, `gallery` | Esistono solo in ACF PRO, che il plugin non gestisce |
 | Tipi aggiunti da altri plugin | Non supportati, salvo un gestore aggiunto con il filtro `wpca_field_handlers` |
 
 ### Conversione da HTML a testo
@@ -135,7 +136,8 @@ L'anteprima usa lo stesso codice dell'indicizzazione. La pulizia di `post_conten
 ## Limiti noti
 
 - Sono trovati con certezza solo i gruppi ACF con regole di posizione sul **tipo di post**. Gruppi legati a un modello di pagina, a una categoria o a un singolo post possono non comparire. Per un gruppo con condizioni miste vale ciò che ACF restituisce per il tipo di post; nei post a cui non si applica, i suoi campi sono vuoti e vengono saltati.
-- I campi contenitore (`group`, `repeater`, `flexible_content`, `clone`) non sono supportati.
+- Il campo contenitore `group` non è supportato.
+- ACF PRO e i suoi tipi di campo (`repeater`, `flexible_content`, `clone`, `gallery`) non sono gestiti.
 - Il contenuto dei file allegati, per esempio il testo dei PDF, non viene indicizzato.
 - Le etichette sono nella lingua dell'amministrazione, perché l'indicizzazione gira in WP-Cron o in AJAX. In un sito multilingue una pagina inglese può avere etichette italiane, o il contrario. Il testo dei campi resta nella lingua del post.
 - I titoli dei post collegati sono quelli del momento dell'indicizzazione: se cambiano, i documenti che li citano si aggiornano alla sincronizzazione successiva.
@@ -189,6 +191,18 @@ I parametri di compatibilità sono WordPress 5.8 e PHP 7.4, come dichiarato
 da Cheshire Cat Chatbot 2.0.3. Come nel progetto sorgente, le dipendenze
 PHPCompatibility sono predisposte, ma il ruleset attiva soltanto lo standard `WordPress`.
 
+### Test e analisi statica
+
+```sh
+composer test:unit
+composer phpstan
+```
+
+- `test:unit` esegue i test di unità con PHPUnit 9.6 e Brain Monkey, senza WordPress
+  (`phpunit.xml.dist`, cartella `tests/Unit`).
+- `phpstan` analizza il codice del plugin e i test al livello 8, come PHP 7.4,
+  con gli stub di WordPress, ACF e WP-CLI (`phpstan.neon.dist`).
+
 ### Hook Git
 
 Attivare gli hook una volta per ogni clone:
@@ -207,7 +221,7 @@ chmod +x .githooks/pre-commit .githooks/commit-msg .githooks/check-staged-secret
 
 - `pre-commit` controlla i segreti nelle righe aggiunte all'indice Git e la
   sintassi delle versioni PHP nell'indice, poi esegue PHPCS sul working tree.
-  Se in futuro sarà definito lo script Composer `test:unit`, eseguirà anche quello.
+  Esegue poi i test di unità (`composer test:unit`).
   Un errore o l'assenza degli strumenti richiesti blocca il commit.
 - `check-staged-secrets.sh` riconosce alcuni formati comuni di credenziali e
   blocca il commit senza stampare i valori. Non sostituisce la revisione dei contenuti.

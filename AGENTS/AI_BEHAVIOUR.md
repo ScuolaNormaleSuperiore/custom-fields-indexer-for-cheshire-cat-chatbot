@@ -78,7 +78,7 @@ Usare ulteriori skill WordPress quando il lavoro lo richiede. Se una skill neces
 
 - Realizzare una pagina di impostazioni, una sola opzione di configurazione (`wpca_fields`), l'aggancio al filtro, l'estrazione dei campi, l'anteprima, gli avvisi e le istruzioni della patch manuale.
 - Rispettare i tipi di campo e i limiti descritti nel README e in `PROJECT.md`.
-- Rimandare automazione della patch, campi contenitore, estrazione del testo dei PDF, divisione dei documenti e integrazioni future alle estensioni successive.
+- Rimandare automazione della patch, campo contenitore `group`, estrazione del testo dei PDF, divisione dei documenti e integrazioni future alle estensioni successive.
 - Non implementare la convivenza con un futuro modulo dell'autore finché la sua interfaccia non è stata concordata.
 
 ## 5. Architettura essenziale
