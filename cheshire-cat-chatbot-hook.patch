@@ -1,0 +1,20 @@
+--- a/cheshire-cat-chatbot.php
++++ b/cheshire-cat-chatbot.php
+@@ -32,6 +32,7 @@
+ 
+ // Define plugin constants.
+ define( 'CHESHIRE_CAT_VERSION', '2.0.3' );
++define( 'CHESHIRE_CAT_DECLARATIVE_DATA_FILTER', true );
+ define( 'CHESHIRE_CAT_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
+ define( 'CHESHIRE_CAT_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+ 
+--- a/inc/declarative-memory.php
++++ b/inc/declarative-memory.php
+@@ -264,6 +264,7 @@
+         ];
+ 
+         // Use the createMemoryPoint method to create a new memory point
++        $data = apply_filters( 'cheshirecat_declarative_memory_data', $data, $post );
+         $response = $client->createMemoryPoint('declarative', $data);
+ 
+         // Log the response for debugging

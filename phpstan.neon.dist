@@ -6,6 +6,9 @@ parameters:
 	level: 8
 	# Analyse as the minimum supported PHP version, not the PHP running PHPStan.
 	phpVersion: 70400
+	# PHPDoc types of WordPress hooks and ACF are not enforced at runtime: keep checking
+	# what filters and ACF return instead of trusting the documented types.
+	treatPhpDocTypesAsCertain: false
 	paths:
 		- .
 	excludePaths:

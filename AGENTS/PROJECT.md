@@ -197,6 +197,7 @@ Prove in locale, con il criterio 2 dopo ognuna: caricamento che fallisce (Cat lo
   - errori: un gestore che lancia un `Error` lascia `$data` invariato e registra l'errore.
 - **Integrazione**, con `WP_UnitTestCase`, ACF attivo e gruppi registrati con `acf_add_local_field_group`: scoperta dei campi, lettura dei valori, filtro, anteprima. Un test registra cosa restituisce `acf_get_field_groups` per un gruppo con condizioni miste.
 - **Statici:** PHPCS con WordPress Coding Standards, PHPStan, e Plugin Check prima del rilascio.
+- **Livello di PHPStan:** 8, analisi come PHP 7.4 (decisione del 4 dicembre 2026). Il codice è nuovo, quindi conviene essere severi da subito, compresi i valori che possono essere `null`. I livelli 9 e 10 obbligherebbero a controllare a mano ogni valore `mixed`, come i valori non formattati di ACF. Gli stub di WordPress descrivono l'ultima versione, non la 5.8: l'uso di funzioni più recenti lo segnala in parte PHPCS, con `minimum_supported_wp_version`. `treatPhpDocTypesAsCertain` è spento: i tipi nei commenti di hook e ACF non sono garantiti a runtime, quindi i controlli su ciò che restituiscono i filtri restano.
 - **Stub di ACF per PHPStan:** `php-stubs/acf-pro-stubs`. Su Packagist non c'è un pacchetto mantenuto solo per ACF gratuito (`paulthewalton/acf-stubs` è abbandonato e rimanda a questo; verifica del 4 dicembre 2026). Gli stub comprendono anche le funzioni di PRO, quindi PHPStan non segnala il loro uso: se ne accorgono i test di integrazione, che girano su ACF gratuito.
 
 ## 8. Passi

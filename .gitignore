@@ -53,3 +53,6 @@ wp-config.php
 # Issue locali degli agenti AI
 /AGENTS/ISSUES_TODO.md
 /AGENTS/ISSUES_RESOLVED.md
+
+# PHPUnit cache
+/.phpunit.result.cache

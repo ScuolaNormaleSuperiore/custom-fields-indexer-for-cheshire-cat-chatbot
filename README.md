@@ -30,7 +30,14 @@ Cheshire Cat Chatbot, fino alla 2.0.3, non offre un filtro sul documento che inv
    define( 'CHESHIRE_CAT_DECLARATIVE_DATA_FILTER', true );
    ```
 
-Il repository conterrà anche il file `cheshire-cat-chatbot-hook.patch` con le stesse due righe.
+Le stesse due righe sono nel file [`cheshire-cat-chatbot-hook.patch`](cheshire-cat-chatbot-hook.patch), per Cheshire Cat Chatbot 2.0.3. Per applicarlo, dalla cartella `wp-content/plugins/cheshire-cat-chatbot`:
+
+```sh
+git apply --check percorso/di/cheshire-cat-chatbot-hook.patch
+git apply percorso/di/cheshire-cat-chatbot-hook.patch
+```
+
+Il primo comando verifica senza modificare niente. Se segnala un errore, il plugin è cambiato rispetto alla 2.0.3: le due righe vanno inserite a mano. Per controllare l'esito, cercare nei due file `cheshirecat_declarative_memory_data` e `CHESHIRE_CAT_DECLARATIVE_DATA_FILTER`.
 
 Da sapere:
 - **ogni aggiornamento di Cheshire Cat Chatbot cancella la modifica**, che va riapplicata. Conviene spegnere gli aggiornamenti automatici di quel plugin e riapplicare la patch subito dopo ogni aggiornamento manuale;
