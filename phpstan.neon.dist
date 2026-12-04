@@ -16,6 +16,7 @@ parameters:
 		- node_modules (?)
 		- build (?)
 		- dist (?)
+		- AGENTS (?)
 	scanFiles:
 		# ACF has no free-only stubs: the PRO ones also declare PRO functions (see AGENTS/PROJECT.md, section 7).
 		- vendor/php-stubs/acf-pro-stubs/acf-pro-stubs.php
