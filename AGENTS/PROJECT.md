@@ -1,6 +1,6 @@
 # Progetto
 
-Specifica, decisioni e passi di WP Cheshire ACF Fields, per chi sviluppa il plugin, persone o AI. Il comportamento visibile a chi usa il plugin è descritto nel [README](../README.md), che è il riferimento per: requisiti, patch, formato del documento, configurazione, tipi di campo supportati, conversione da HTML, anteprima, avvisi, limiti e ripristino. Questo file non lo ripete.
+Specifica, decisioni e passi di Custom Fields Indexer for Cheshire Cat Chatbot, per chi sviluppa il plugin, persone o AI. Il comportamento visibile a chi usa il plugin è descritto nel [README](../README.md), che è il riferimento per: requisiti, patch, formato del documento, configurazione, tipi di campo supportati, conversione da HTML, anteprima, avvisi, limiti e ripristino. Questo file non lo ripete.
 
 Le decisioni sono state prese con l'utente tra il 2 e il 4 dicembre 2026. Per cambiarne una, aggiornare questo file o il README nello stesso intervento.
 
@@ -8,18 +8,22 @@ Le decisioni sono state prese con l'utente tra il 2 e il 4 dicembre 2026. Per ca
 
 | | Valore |
 | --- | --- |
-| Nome | WP Cheshire ACF Fields |
-| Slug, cartella, text domain | `wp-cheshire-acf-fields` |
+| Nome | Custom Fields Indexer for Cheshire Cat Chatbot |
+| Slug e text domain | `custom-fields-indexer-for-cheshire-cat-chatbot` (46 caratteri). Il nome precedente, «WP Cheshire ACF Fields», non era ammesso su WordPress.org: «WP» è vietato, `wp` è bloccato nello slug, e ACF e Cheshire Cat Chatbot sono nomi di terzi, ammessi solo dopo «for» o «with» (linea guida 17). ACF si cita nella descrizione |
+| File principale | `custom-fields-indexer-for-cheshire-cat-chatbot.php` |
+| Cartella | `custom-fields-indexer-for-cheshire-cat-chatbot`, uguale allo slug, sia in sviluppo sia nello zip di rilascio. Fino al 4 dicembre 2026 si chiamava `wp-cheshire-acf-fields` |
 | Prefisso | `wpca_` per funzioni, opzioni, hook e nonce; `WPCA_` per le costanti. Segue la famiglia: `wpct_` (WP Cheshire Timeout), `wpctw_` (WP Cheshire Typewriter). Scartato `wcaf_`, perché `wc_` è di WooCommerce |
 | Opzioni | `wpca_fields` (configurazione), `wpca_last_error` (ultimo errore del filtro) |
-| Comandi WP-CLI | `wp cheshire-acf-fields preview <post_id>`; più avanti, forse, `wp cheshire-acf-fields patch` (§ 9) |
-| Repository | <https://github.com/ScuolaNormaleSuperiore/wp-cheshire-acf-fields> |
+| Comandi WP-CLI | `wp custom-fields-indexer preview <post_id>`; più avanti, forse, `wp custom-fields-indexer patch` (§ 9) |
+| Repository | <https://github.com/ScuolaNormaleSuperiore/custom-fields-indexer-for-cheshire-cat-chatbot>. GitHub reindirizza il vecchio indirizzo, `wp-cheshire-acf-fields` |
 | Licenza | GPL-3.0-or-later, come Cheshire Cat Chatbot, così il codice si può portare nel plugin originale |
 | Plugin originale | [webgrafia/cheshire-cat-chatbot](https://github.com/webgrafia/cheshire-cat-chatbot), 2.0.3 |
 
-**Pubblicabilità:** il plugin deve essere pubblicabile su WordPress.org. Pubblicabile non vuol dire pubblicato: l'invio alla directory si fa solo su decisione esplicita dell'utente. Da verificare con la skill `wp-plugin-directory-guidelines` prima di scrivere codice:
-- il nome, che contiene il marchio ACF di WP Engine e il prefisso «WP»;
-- se un'eventuale automazione della patch (§ 9) è ammessa nella directory; se non lo è, resta fuori dal pacchetto pubblicabile.
+**Pubblicabilità** (decisione del 4 dicembre 2026, dopo la verifica con la skill `wp-plugin-directory-guidelines`):
+- **il codice è conforme fin da subito** alle linee guida di WordPress.org;
+- **la pubblicazione è possibile solo quando una versione ufficiale di Cheshire Cat Chatbot contiene il filtro** (fase 2, § 10). La linea guida 16 respinge un plugin la cui funzione principale richiede qualcosa che non esiste nel plugin pubblicato da cui dipende, e chiedere di modificare i file di un altro plugin non sarebbe accettato;
+- pubblicabile non vuol dire pubblicato: l'invio alla directory si fa solo su decisione esplicita dell'utente;
+- l'eventuale automazione della patch (§ 9) resta comunque fuori dal pacchetto pubblicabile: le linee guida non la citano esplicitamente, ma non avrebbe senso in un plugin che si pubblica solo quando la patch non serve più.
 
 ## 2. Problema
 
@@ -217,7 +221,7 @@ Un aggiornamento di Cheshire Cat Chatbot cancella le due righe; uno script può 
 3. **Sintassi validata prima di scrivere**, con `token_get_all( $codice, TOKEN_PARSE )`, senza `exec`. Se la validazione non è possibile, si ferma.
 4. **Tutto o niente:** copia di riserva dei due file con data e versione nel nome; se la seconda scrittura fallisce, si ripristina la prima.
 5. **Verifica finale** rileggendo i file; codice di uscita 0 solo se la patch è applicata o era già presente.
-6. **Dove:** un pulsante «Riapplica la patch» nella pagina del plugin (`manage_options`, nonce, `WP_Filesystem`, con `request_filesystem_credentials()` se il metodo non è `direct`) e il comando `wp cheshire-acf-fields patch`, con la stessa funzione. Si prova prima il pulsante; se in produzione non riesce a scrivere, resta il comando.
+6. **Dove:** un pulsante «Riapplica la patch» nella pagina del plugin (`manage_options`, nonce, `WP_Filesystem`, con `request_filesystem_credentials()` se il metodo non è `direct`) e il comando `wp custom-fields-indexer patch`, con la stessa funzione. Si prova prima il pulsante; se in produzione non riesce a scrivere, resta il comando.
 7. **Cosa non si fa:** riapplicarla da solo con `upgrader_process_complete`, cioè riscrivere i file di un altro plugin senza che nessuno guardi l'esito.
 
 Prove: applicazione sulla 2.0.3; seconda esecuzione senza modifiche; inserto singolo, duplicato o spostato; ancora tolta; inserto con errore di sintassi; seconda scrittura che fallisce; cartella non scrivibile; esito annotato sulla 2.0.1 di `main`.

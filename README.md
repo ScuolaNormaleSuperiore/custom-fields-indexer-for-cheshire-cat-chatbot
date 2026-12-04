@@ -1,4 +1,4 @@
-# WP Cheshire ACF Fields
+# Custom Fields Indexer for Cheshire Cat Chatbot
 
 Aggiunge i campi ACF scelti dall'amministratore ai documenti che il plugin [Cheshire Cat Chatbot](https://github.com/webgrafia/cheshire-cat-chatbot) invia alla memoria dichiarativa di [Cheshire Cat AI](https://cheshirecat.ai/).
 
@@ -64,7 +64,7 @@ Funzionalità:
 
 ## Configurazione
 
-La pagina è in **Impostazioni → WP Cheshire ACF Fields** ed è riservata agli amministratori (`manage_options`).
+La pagina è in **Impostazioni → Custom Fields Indexer for Cheshire Cat Chatbot** ed è riservata agli amministratori (`manage_options`).
 
 - **Tipi di post:** sono proposti solo i tipi già indicizzati da Cheshire Cat Chatbot che hanno almeno un campo ACF supportato. All'inizio nessun tipo è abilitato.
 - **Campi:** sotto ogni tipo abilitato, una casella per ogni campo supportato, con etichetta e nome. Quando si abilita un tipo, tutti i suoi campi sono già spuntati: basta togliere quelli che non servono.
@@ -121,7 +121,7 @@ Il risultato è testo semplice, senza markup. La pulizia segue quella che Cheshi
 Mostra, per un post, il documento che verrebbe inviato al Cat, **senza inviare niente**: testo completo, campi inclusi (chiave, etichetta, tipo, lunghezza), campi saltati con il motivo e lunghezza totale. Sopra una soglia di lunghezza compare un avviso, perché il documento diventa un solo vettore e i modelli di embedding hanno un limite di token. Il testo non viene mai troncato.
 
 - Nella pagina del plugin, scegliendo un post pubblicato di un tipo abilitato.
-- Da terminale: `wp cheshire-acf-fields preview <post_id>`. Accetta qualsiasi ID, ma segnala se il post non verrebbe indicizzato.
+- Da terminale: `wp custom-fields-indexer preview <post_id>`. Accetta qualsiasi ID, ma segnala se il post non verrebbe indicizzato.
 
 L'anteprima usa lo stesso codice dell'indicizzazione. La pulizia di `post_content` invece riproduce quella di Cheshire Cat Chatbot 2.0.3: se una versione futura la cambia, anteprima e documento inviato possono differire.
 
@@ -172,7 +172,7 @@ La specifica, le decisioni e i passi del progetto sono in [AGENTS/PROJECT.md](AG
 ### Standard di codice
 
 La configurazione PHPCS deriva dal progetto `rag-interaction-logger-monitor`,
-con text domain `wp-cheshire-acf-fields` e prefisso `wpca_`.
+con text domain `custom-fields-indexer-for-cheshire-cat-chatbot` e prefisso `wpca_`.
 Controlla i file PHP del progetto, escludendo dipendenze, build, test e traduzioni.
 
 Installare gli strumenti di sviluppo ed eseguire il controllo:

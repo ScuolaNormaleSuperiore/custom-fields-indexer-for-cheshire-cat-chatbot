@@ -51,6 +51,7 @@ Le decisioni prese con l'utente vanno in `PROJECT.md` o nel README, non nelle is
 - Progettare fin dall'inizio un plugin semplice, mantenibile e pubblicabile su WordPress.org.
 - Verificare le linee guida ufficiali aggiornate, il nome, lo slug, le licenze e le dipendenze prima di fissare le relative scelte e prima del rilascio.
 - Distinguere la preparazione di un pacchetto pubblicabile dalla sua effettiva pubblicazione: la pubblicabilità richiesta non autorizza da sola l'invio alla directory.
+- Il codice deve essere conforme da subito, ma la pubblicazione è possibile solo quando una versione ufficiale di Cheshire Cat Chatbot contiene il filtro: vedi `PROJECT.md` (§ 1).
 
 ## 2. Standard WordPress
 
@@ -136,7 +137,7 @@ Usare ulteriori skill WordPress quando il lavoro lo richiede. Se una skill neces
 
 - Dichiarare le versioni minime indicate nel README (*Requisiti*). WordPress 5.8 e PHP 7.4 sono verificate; la versione minima di ACF va confermata prima di dichiararla.
 - Mantenere la licenza `GPL-3.0-or-later`, coerente tra intestazione, documentazione e `LICENSE`, e verificare la compatibilità delle dipendenze e degli asset distribuiti.
-- Rendere traducibili le stringhe dell'interfaccia con il text domain `wp-cheshire-acf-fields`.
+- Rendere traducibili le stringhe dell'interfaccia con il text domain `custom-fields-indexer-for-cheshire-cat-chatbot`.
 - Gestire attivazione, disattivazione e disinstallazione tramite i meccanismi WordPress. Alla disinstallazione eliminare solo le opzioni appartenenti a questo plugin.
 
 ## 13. Verifiche proporzionate e documentate

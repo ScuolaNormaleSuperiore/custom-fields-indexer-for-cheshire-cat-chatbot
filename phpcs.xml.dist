@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <ruleset name="WordPress Plugin Coding Standards">
-	<description>PHPCS ruleset for the WP Cheshire ACF Fields WordPress plugin.</description>
+	<description>PHPCS ruleset for the Custom Fields Indexer for Cheshire Cat Chatbot WordPress plugin.</description>
 
 	<arg value="ps"/>
 	<arg name="parallel" value="8"/>
@@ -28,7 +28,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="wp-cheshire-acf-fields"/>
+				<element value="custom-fields-indexer-for-cheshire-cat-chatbot"/>
 			</property>
 		</properties>
 	</rule>

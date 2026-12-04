@@ -1,5 +1,5 @@
 {
-	"name": "ict-sns/wp-cheshire-acf-fields",
+	"name": "ict-sns/custom-fields-indexer-for-cheshire-cat-chatbot",
 	"description": "Add selected ACF fields to Cheshire Cat Chatbot declarative memory.",
 	"type": "wordpress-plugin",
 	"license": "GPL-3.0-or-later",
@@ -21,6 +21,9 @@
 		"allow-plugins": {
 			"dealerdirect/phpcodesniffer-composer-installer": true
 		},
-		"sort-packages": true
+		"sort-packages": true,
+		"platform": {
+			"php": "7.4.33"
+		}
 	}
 }
