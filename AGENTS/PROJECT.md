@@ -142,6 +142,7 @@ Prese il 9 dicembre 2026, prima del passo 4. Il comportamento visibile all'ammin
 
   Senza JavaScript la pagina resta funzionante come prima: il server stampa i campi di un tipo non abilitato già spuntati, e al salvataggio si ignorano se la casella del tipo non è spuntata. Per un tipo abilitato si spuntano solo le chiavi salvate, così i campi nuovi restano fuori.
 - **Scelta del post per l'anteprima:** un tipo può avere centinaia di post (234 FAQ sul sito ICT), quindi un campo per l'ID più un menu con gli ultimi 20 post pubblicati per ogni tipo abilitato. Invio con GET e ricarica della pagina, senza AJAX. L'anteprima della pagina accetta solo post pubblicati di tipi abilitati; da WP-CLI resta possibile qualsiasi ID.
+- **Realizzazione dell'anteprima** (sotto-passo 4.7, 9 dicembre 2026), in `includes/admin.php`: sezione «Preview» sotto il modulo, con un modulo GET separato (parametri `wpca_preview` dal menu e `wpca_preview_id`, che prevale). `wpca_get_preview_post()` accetta solo post pubblicati di tipi abilitati e ammessi; il documento va in una `textarea` in sola lettura, che conserva gli a capo e passa da `esc_textarea`. Collaudo: sui 10 documenti di prova l'anteprima della pagina, scaricata via HTTP, coincide con quella di WP-CLI.
 - **Promemoria dopo il salvataggio:** un messaggio ricorda di rilanciare la sincronizzazione massiva, con un link alla pagina di Cheshire Cat Chatbot.
 - **Realizzazione** (sotto-passo 4.5, 9 dicembre 2026), in `includes/admin.php`:
   - i dati della pagina vengono da `wpca_get_settings_rows()`, separata dalla stampa dell'HTML e provata nei test di integrazione;
@@ -309,7 +310,7 @@ Decisioni nel § 5, *Interfaccia e test di integrazione: decisioni*. Ogni sotto-
 | 4.4 | **Controllo della patch e raccolta degli avvisi** | Test di unità delle quattro combinazioni e di Cheshire Cat Chatbot non attivo superati | ✅ 9 dic. 2026 |
 | 4.5 | **Pagina delle impostazioni:** tipi, campi, salvataggio, promemoria della sincronizzazione, link nell'elenco dei plugin | Salvataggio corretto nel sito locale, test superati | ✅ 9 dic. 2026 |
 | 4.6 | **Avvisi** nella pagina e nell'amministrazione; pulsante «Cancella» dell'ultimo errore | Ogni avviso del README provocato e visto nel sito locale | ✅ 9 dic. 2026 |
-| 4.7 | **Anteprima nella pagina** | Anteprima della pagina uguale a quella di WP-CLI sui documenti di prova | ⬜ |
+| 4.7 | **Anteprima nella pagina** | Anteprima della pagina uguale a quella di WP-CLI sui documenti di prova | ✅ 9 dic. 2026 |
 | 4.8 | **Collaudo del passo 4** nel sito locale | Nessun avviso PHP, opzione validata, criterio di fine del passo 4 verificato | ⬜ |
 
 ## 9. Automazione della patch (facoltativa, dopo la misura)

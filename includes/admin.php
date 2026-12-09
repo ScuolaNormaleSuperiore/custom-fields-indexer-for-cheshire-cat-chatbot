@@ -18,6 +18,11 @@ const WPCA_SETTINGS_PAGE = 'custom-fields-indexer-for-cheshire-cat-chatbot';
 const WPCA_CHESHIRE_CAT_SYNC_PAGE = 'cheshire-cat-declarative-memory-sync';
 
 /**
+ * Number of recent posts per post type offered in the preview menu.
+ */
+const WPCA_PREVIEW_CHOICES = 20;
+
+/**
  * Adds the settings page under Settings.
  */
 function wpca_add_settings_page(): void {
@@ -159,7 +164,194 @@ function wpca_render_settings_page(): void {
 				<?php submit_button(); ?>
 			<?php endif; ?>
 		</form>
+		<?php wpca_render_preview_section(); ?>
 	</div>
+	<?php
+}
+
+/**
+ * Returns the posts offered in the preview menu: the latest published posts of each enabled post type.
+ *
+ * @return array<string, array{label: string, posts: array<int, string>}> Post titles by ID, by post type.
+ */
+function wpca_get_preview_choices(): array {
+	$choices = array();
+	foreach ( wpca_get_settings_rows() as $row ) {
+		if ( ! $row['enabled'] ) {
+			continue;
+		}
+		$ids   = get_posts(
+			array(
+				'post_type'   => $row['post_type'],
+				'post_status' => 'publish',
+				'numberposts' => WPCA_PREVIEW_CHOICES,
+				'orderby'     => 'date',
+				'order'       => 'DESC',
+				'fields'      => 'ids',
+			)
+		);
+		$posts = array();
+		foreach ( $ids as $id ) {
+			$id           = (int) $id;
+			$title        = wpca_clean_title( get_the_title( $id ) );
+			$posts[ $id ] = '' !== $title ? $title : '#' . $id;
+		}
+		if ( array() !== $posts ) {
+			$choices[ $row['post_type'] ] = array(
+				'label' => $row['label'],
+				'posts' => $posts,
+			);
+		}
+	}
+	return $choices;
+}
+
+/**
+ * Returns the post to preview in the settings page, or why it cannot be previewed.
+ *
+ * Only published posts of enabled post types: those that would be indexed.
+ *
+ * @param int $post_id Requested post ID.
+ * @return WP_Post|string Post, or 'not_found', 'not_published' or 'type_not_enabled'.
+ */
+function wpca_get_preview_post( int $post_id ) {
+	$post = $post_id > 0 ? get_post( $post_id ) : null;
+	if ( ! $post instanceof WP_Post ) {
+		return 'not_found';
+	}
+	if ( 'publish' !== $post->post_status ) {
+		return 'not_published';
+	}
+	if ( array() === wpca_get_selected_keys( $post->post_type ) || ! in_array( $post->post_type, wpca_get_candidate_post_types(), true ) ) {
+		return 'type_not_enabled';
+	}
+	return $post;
+}
+
+/**
+ * Returns the post ID requested for the preview: the typed ID, otherwise the one chosen in the menu.
+ *
+ * @return int Post ID, 0 if none.
+ */
+function wpca_get_requested_preview_id(): int {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read only: the preview changes nothing.
+	$typed  = isset( $_GET['wpca_preview_id'] ) ? absint( wp_unslash( $_GET['wpca_preview_id'] ) ) : 0;
+	$chosen = isset( $_GET['wpca_preview'] ) ? absint( wp_unslash( $_GET['wpca_preview'] ) ) : 0;
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
+	return $typed > 0 ? $typed : $chosen;
+}
+
+/**
+ * Prints the preview section: the choice of the post and the document that would be sent.
+ */
+function wpca_render_preview_section(): void {
+	$choices   = wpca_get_preview_choices();
+	$requested = wpca_get_requested_preview_id();
+	?>
+	<h2 id="wpca-preview"><?php esc_html_e( 'Preview', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></h2>
+	<p><?php esc_html_e( 'Shows the document that would be sent to the Cat for a published post of an enabled post type. Nothing is sent.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></p>
+	<?php if ( array() === $choices ) : ?>
+		<p><?php esc_html_e( 'Enable a post type with published posts to preview its documents.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></p>
+		<?php
+		return;
+	endif;
+	?>
+	<form method="get" action="<?php echo esc_url( admin_url( 'options-general.php' ) . '#wpca-preview' ); ?>">
+		<input type="hidden" name="page" value="<?php echo esc_attr( WPCA_SETTINGS_PAGE ); ?>" />
+		<label for="wpca-preview-select"><?php esc_html_e( 'Recent post', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></label>
+		<select id="wpca-preview-select" name="wpca_preview">
+			<option value=""><?php esc_html_e( '— Choose —', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></option>
+			<?php foreach ( $choices as $choice ) : ?>
+				<optgroup label="<?php echo esc_attr( $choice['label'] ); ?>">
+					<?php foreach ( $choice['posts'] as $id => $title ) : ?>
+						<option value="<?php echo esc_attr( (string) $id ); ?>" <?php selected( $requested, $id ); ?>><?php echo esc_html( $title . ' (#' . $id . ')' ); ?></option>
+					<?php endforeach; ?>
+				</optgroup>
+			<?php endforeach; ?>
+		</select>
+		<label for="wpca-preview-id"><?php esc_html_e( 'or post ID', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></label>
+		<input type="number" min="1" class="small-text" id="wpca-preview-id" name="wpca_preview_id" value="" />
+		<?php submit_button( __( 'Preview', 'custom-fields-indexer-for-cheshire-cat-chatbot' ), 'secondary', '', false ); ?>
+	</form>
+	<?php
+	if ( $requested > 0 ) {
+		wpca_render_preview( $requested );
+	}
+}
+
+/**
+ * Prints the preview of a post, or why it cannot be previewed.
+ *
+ * @param int $post_id Requested post ID.
+ */
+function wpca_render_preview( int $post_id ): void {
+	$post = wpca_get_preview_post( $post_id );
+	if ( ! $post instanceof WP_Post ) {
+		$reasons = array(
+			'not_found'        => __( 'No post has this ID.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+			'not_published'    => __( 'The post is not published: Cheshire Cat Chatbot does not index it.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+			'type_not_enabled' => __( 'The post type of this post is not enabled here or not indexed by Cheshire Cat Chatbot.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+		);
+		/* translators: 1: post ID, 2: reason. */
+		$message = sprintf( __( 'Post %1$d cannot be previewed. %2$s', 'custom-fields-indexer-for-cheshire-cat-chatbot' ), $post_id, $reasons[ $post ] ?? '' );
+		echo '<div class="notice notice-warning inline"><p>' . esc_html( $message ) . '</p></div>';
+		return;
+	}
+
+	$preview  = wpca_build_preview( $post );
+	$length   = mb_strlen( $preview['content'] );
+	$statuses = array(
+		'included'     => __( 'Included', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+		'empty'        => __( 'Empty: skipped', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+		'not_selected' => __( 'Not selected', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+	);
+	$edit     = get_edit_post_link( $post->ID, 'raw' );
+	$title    = wpca_clean_title( $post->post_title );
+	?>
+	<h3>
+		<?php echo esc_html( ( '' !== $title ? $title : '#' . $post->ID ) . ' (#' . $post->ID . ', ' . $post->post_type . ')' ); ?>
+		<?php if ( is_string( $edit ) ) : ?>
+			<a class="page-title-action" href="<?php echo esc_url( $edit ); ?>"><?php esc_html_e( 'Edit', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></a>
+		<?php endif; ?>
+	</h3>
+	<?php if ( $length > WPCA_LENGTH_WARNING ) : ?>
+		<div class="notice notice-warning inline"><p>
+			<?php
+			/* translators: 1: document length, 2: threshold. */
+			echo esc_html( sprintf( __( 'The document has %1$d characters, more than %2$d: it becomes a single vector and may exceed the token limit of the embedding model.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ), $length, WPCA_LENGTH_WARNING ) );
+			?>
+		</p></div>
+	<?php endif; ?>
+	<p>
+		<label for="wpca-preview-document"><strong><?php esc_html_e( 'Document', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></strong></label>
+		<?php
+		/* translators: %d: number of characters. */
+		echo ' ' . esc_html( sprintf( __( '(%d characters)', 'custom-fields-indexer-for-cheshire-cat-chatbot' ), $length ) );
+		?>
+	</p>
+	<textarea id="wpca-preview-document" class="large-text code" rows="16" readonly="readonly"><?php echo esc_textarea( $preview['content'] ); ?></textarea>
+	<table class="widefat striped">
+		<thead>
+			<tr>
+				<th scope="col"><?php esc_html_e( 'Field', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Key', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Type', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Status', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Characters', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></th>
+			</tr>
+		</thead>
+		<tbody>
+			<?php foreach ( $preview['fields'] as $field ) : ?>
+				<tr>
+					<td><?php echo esc_html( $field['label'] ); ?> <code><?php echo esc_html( $field['name'] ); ?></code></td>
+					<td><code><?php echo esc_html( $field['key'] ); ?></code></td>
+					<td><?php echo esc_html( $field['type'] ); ?></td>
+					<td><?php echo esc_html( $statuses[ $field['status'] ] ?? $field['status'] ); ?></td>
+					<td><?php echo esc_html( (string) mb_strlen( $field['text'] ) ); ?></td>
+				</tr>
+			<?php endforeach; ?>
+		</tbody>
+	</table>
 	<?php
 }
 
