@@ -164,7 +164,7 @@ function wpca_render_settings_page(): void {
  */
 function wpca_get_current_tab(): string {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only: it chooses what is shown.
-	$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+	$tab = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
 	return WPCA_PREVIEW_TAB === $tab ? WPCA_PREVIEW_TAB : 'settings';
 }
 
@@ -319,15 +319,16 @@ function wpca_get_preview_post( int $post_id ) {
 /**
  * Reads a post ID from the address.
  *
- * Only digits are accepted: values such as "12abc" or "-5" are invalid, not converted.
+ * Only digits are accepted, checked on the value as received: values such as "12abc",
+ * "-5", "1<b>2" or " 12 " are invalid, not cleaned or converted into another ID.
  *
  * @param string $name Query parameter.
  * @return int Post ID; 0 if the parameter is missing or empty; -1 if it is not a valid ID.
  */
 function wpca_get_query_post_id( string $name ): int {
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only: the preview changes nothing.
-	$raw = isset( $_GET[ $name ] ) && is_string( $_GET[ $name ] ) ? sanitize_text_field( wp_unslash( $_GET[ $name ] ) ) : '';
-	if ( '' === $raw ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read only; validated below: only digits pass, then the value is cast to int.
+	$raw = isset( $_GET[ $name ] ) ? wp_unslash( $_GET[ $name ] ) : '';
+	if ( ! is_string( $raw ) || '' === $raw ) {
 		return 0;
 	}
 	return ctype_digit( $raw ) && (int) $raw > 0 ? (int) $raw : -1;

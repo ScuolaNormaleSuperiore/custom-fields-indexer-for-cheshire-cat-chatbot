@@ -117,7 +117,7 @@ final class PreviewTest extends TestCase {
 	public function test_requested_id_accepts_only_digits(): void {
 		$this->assertSame( 0, wpca_get_requested_preview_id(), 'Nothing requested.' );
 
-		foreach ( array( '12abc', '-5', 'dog', '0', '1.5', '1e3' ) as $value ) {
+		foreach ( array( '12abc', '-5', 'dog', '0', '1.5', '1e3', '1<b>2', ' 12 ', ' ' ) as $value ) {
 			$_GET['wpca_preview_id'] = $value;
 			$this->assertSame( -1, wpca_get_requested_preview_id(), "Typed value $value." );
 		}

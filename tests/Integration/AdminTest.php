@@ -293,6 +293,9 @@ final class AdminTest extends TestCase {
 
 		$this->assertSame( 'settings', wpca_get_current_tab() );
 		$this->assertStringContainsString( 'action="options.php"', $this->render() );
+
+		$_GET['tab'] = array( 'preview' );
+		$this->assertSame( 'settings', wpca_get_current_tab(), 'An array is ignored.' );
 	}
 
 	/**
