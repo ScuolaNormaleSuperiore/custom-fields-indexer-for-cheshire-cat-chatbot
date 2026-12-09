@@ -45,6 +45,19 @@ Da sapere:
 - gli scanner di integrità dei plugin, come Wordfence, segnaleranno i due file come modificati;
 - senza funzioni agganciate, il filtro restituisce i dati invariati: la patch da sola non cambia niente.
 
+## Installazione
+
+1. Crea il pacchetto dal repository, alla versione da installare:
+
+   ```sh
+   git archive --prefix=custom-fields-indexer-for-cheshire-cat-chatbot/ -o custom-fields-indexer-for-cheshire-cat-chatbot.zip HEAD
+   ```
+
+   Lo zip contiene solo il codice del plugin, il README, la licenza e il file della patch: test, configurazioni di sviluppo e documenti per gli agenti sono esclusi (`export-ignore` in `.gitattributes`).
+2. Caricalo da **Plugin → Aggiungi nuovo → Carica plugin**, oppure estrailo in `wp-content/plugins/`.
+3. Applica la patch a Cheshire Cat Chatbot (vedi «Il filtro richiesto in Cheshire Cat Chatbot») e attiva il plugin.
+4. Scegli tipi e campi nella pagina del plugin, poi rilancia la sincronizzazione massiva di Cheshire Cat Chatbot.
+
 ## Come funziona
 
 Il plugin si aggancia al filtro `cheshirecat_declarative_memory_data`. Quando Cheshire Cat Chatbot indicizza un post, al salvataggio o nella sincronizzazione massiva, il plugin aggiunge dopo `post_content` i campi ACF scelti per quel tipo di post. L'invio al Cat resta di Cheshire Cat Chatbot: questo plugin non fa chiamate a servizi esterni.

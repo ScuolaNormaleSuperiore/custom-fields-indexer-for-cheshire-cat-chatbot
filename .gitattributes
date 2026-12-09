@@ -1,3 +1,22 @@
 # Git hooks must remain executable by Bash on Windows and Unix.
 .githooks/* text eol=lf
 *.patch text eol=lf
+
+# Excluded from the package built with git archive: only the plugin code,
+# README, LICENSE and the patch file are installed on a site.
+/.gitattributes export-ignore
+/.githooks export-ignore
+/.gitignore export-ignore
+/.wp-env.json export-ignore
+/AGENTS export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
+/composer.json export-ignore
+/composer.lock export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/phpcs.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
+/phpunit.xml.dist export-ignore
+/phpunit-integration.xml.dist export-ignore
+/tests export-ignore

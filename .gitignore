@@ -57,8 +57,7 @@ wp-config.php
 # PHPUnit cache
 /.phpunit.result.cache
 
-# Ripresa e strumenti locali degli agenti AI (percorsi e dati del sito locale)
-/AGENTS/RIPRESA.md
+# Strumenti locali degli agenti AI (percorsi e dati del sito locale)
 /AGENTS/strumenti-locali/
 
 # Node e wp-env (test di integrazione)

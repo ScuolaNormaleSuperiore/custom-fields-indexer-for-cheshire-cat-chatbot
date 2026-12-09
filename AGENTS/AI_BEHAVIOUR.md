@@ -11,7 +11,7 @@ Eseguire una sola volta all'inizio della sessione. Ripeterlo solo su richiesta e
 1. Leggere questo file.
 2. Leggere [PROJECT.md](PROJECT.md) e il [README](../README.md).
 3. Leggere [ISSUES_TODO.md](ISSUES_TODO.md), se esiste.
-   Leggere anche `RIPRESA.md`, se esiste: indica lo stato e come preparare una nuova installazione locale.
+   Leggere anche `strumenti-locali/README.md`, se esiste: descrive gli strumenti locali e come preparare una nuova installazione locale.
 4. Leggere [GIT_WORKFLOW.md](GIT_WORKFLOW.md) solo quando il compito comprende branch, commit o pull request.
 5. Rispondere con `Bootstrap completato`, l'elenco dei file letti, quelli mancanti e il numero di issue aperte per priorità.
 
@@ -26,8 +26,7 @@ Eseguire una sola volta all'inizio della sessione. Ripeterlo solo su richiesta e
 | `AGENTS/GIT_WORKFLOW.md` | Branch, commit e pull request | Sì |
 | `AGENTS/ISSUES_TODO.md` | Issue aperte e decisioni non ancora prese | No, locale |
 | `AGENTS/ISSUES_RESOLVED.md` | Archivio delle issue risolte | No, locale |
-| `AGENTS/RIPRESA.md` | Stato a fine sessione e preparazione di una nuova installazione locale | No, locale |
-| `AGENTS/strumenti-locali/` | Script di verifica contro il sito e il Cat locali | No, locale |
+| `AGENTS/strumenti-locali/` | Script di verifica contro il sito e il Cat locali; il loro `README.md` descrive anche la preparazione di una nuova installazione locale | No, locale |
 
 Ogni informazione ha un solo file di riferimento: non copiarla in un altro, ma rimandare a quello.
 

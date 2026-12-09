@@ -293,7 +293,7 @@ Il piano del progetto, in ordine. Stato: ✅ fatto, 🔄 in corso, ⬜ da fare. 
 | 1 | **Prova del filtro e anteprima:** patch applicata a mano in locale; aggancio al filtro con un elenco di chiavi provvisorio; comando `preview` | Locale | Con il filtro registrato il testo inviato cambia, senza resta identico. L'anteprima di un servizio mostra i campi attesi | ✅ 4 dic. 2026 |
 | 2 | **Estrazione dei campi:** scoperta, gestori, campo `file`, conversione HTML | Locale | Casi fissi superati; anteprima corretta sui documenti di prova (§ 6). Decidere se servono le intestazioni delle tabelle o i rientri degli elenchi annidati; verificare la soglia di lunghezza e le etichette di una pagina inglese | ✅ 4 dic. 2026 |
 | 3 | **Verifica dell'indicizzazione** dei documenti di prova verso il Cat locale, con le prove del § 7 | Locale | Criteri 1 e 2; prove sui valori salvati superate; esiti della robustezza annotati | ✅ 4 dic. 2026 |
-| 4 | **Interfaccia e test di integrazione:** sotto-passi 4.1–4.8, sotto | Locale | Test di integrazione che girano e passano con un comando documentato nel README; interfaccia completa, nessun avviso PHP, opzione validata | ✅ 9 dic. 2026 |
+| 4 | **Interfaccia e test di integrazione:** sotto-passi 4.1–4.9, sotto | Locale | Test di integrazione che girano e passano con un comando documentato nel README; interfaccia completa, nessun avviso PHP, opzione validata | ✅ 9 dic. 2026 |
 | 5 | **Pilota:** plugin installato, patch applicata a mano, aggiornamenti automatici di Cheshire Cat Chatbot spenti, sincronizzazione dei soli documenti di prova | Produzione | Nessun avviso sul filtro; criteri 1 e 2 su quei documenti | ⬜ |
 | 6 | **Sincronizzazione completa e misura:** tutti i servizi e gli allegati, criteri 1–5; README, `readme.txt`, traduzione italiana e file della patch completi | Produzione | Tutti i criteri soddisfatti. **Fine del progetto** | ⬜ |
 | 7 | *Facoltativo:* automazione della patch (§ 9), solo se la misura conferma il beneficio | Locale, poi produzione | Prove del § 9 superate | ⬜ |
@@ -314,6 +314,7 @@ Decisioni nel § 5, *Interfaccia e test di integrazione: decisioni*. Ogni sotto-
 | 4.6 | **Avvisi** nella pagina e nell'amministrazione; pulsante «Cancella» dell'ultimo errore | Ogni avviso del README provocato e visto nel sito locale | ✅ 9 dic. 2026 |
 | 4.7 | **Anteprima nella pagina** | Anteprima della pagina uguale a quella di WP-CLI sui documenti di prova | ✅ 9 dic. 2026 |
 | 4.8 | **Collaudo del passo 4** nel sito locale | Nessun avviso PHP, opzione validata, criterio di fine del passo 4 verificato | ✅ 9 dic. 2026 |
+| 4.9 | **Rifinitura dell'interfaccia**, chiesta dall'utente dopo il collaudo: voce del menu «Cheshire ACF Indexer», schede Settings e Preview, link «Preview» per ogni tipo abilitato | Test di integrazione superati; schede e link verificati nel sito locale senza avvisi PHP | ✅ 9 dic. 2026 |
 
 ## 9. Automazione della patch (facoltativa, dopo la misura)
 
