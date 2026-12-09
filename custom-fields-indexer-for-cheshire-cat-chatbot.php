@@ -3,7 +3,7 @@
  * Plugin Name:       Custom Fields Indexer for Cheshire Cat Chatbot
  * Plugin URI:        https://github.com/ScuolaNormaleSuperiore/custom-fields-indexer-for-cheshire-cat-chatbot
  * Description:       Adds selected Advanced Custom Fields (ACF) fields to the documents that Cheshire Cat Chatbot sends to the declarative memory.
- * Version:           0.1.0
+ * Version:           0.1.1
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Scuola Normale Superiore
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WPCA_VERSION', '0.1.0' );
+define( 'WPCA_VERSION', '0.1.1' );
 define( 'WPCA_PLUGIN_FILE', __FILE__ );
 define( 'WPCA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 

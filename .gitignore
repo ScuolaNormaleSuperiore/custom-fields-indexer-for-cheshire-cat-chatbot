@@ -53,15 +53,12 @@ wp-config.php
 # Zip built by composer build:zip
 /dist/
 
-# Issue locali degli agenti AI
+# Link locali alle issue in DEV/CODE_REVIEW/
 /AGENTS/ISSUES_TODO.md
 /AGENTS/ISSUES_RESOLVED.md
 
 # PHPUnit cache
 /.phpunit.result.cache
-
-# Strumenti locali degli agenti AI (percorsi e dati del sito locale)
-/AGENTS/strumenti-locali/
 
 # Node e wp-env (test di integrazione)
 /node_modules/

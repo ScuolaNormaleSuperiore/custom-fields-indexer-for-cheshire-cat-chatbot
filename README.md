@@ -135,9 +135,10 @@ Il risultato è testo semplice, senza markup. La pulizia segue quella che Cheshi
 
 1. i tag di struttura diventano testo:
    - paragrafi, `br`, titoli e `div` diventano a capo;
-   - ogni voce di elenco, numerato o no, diventa una riga che inizia con «- »; le voci di un elenco annidato sono rientrate di due spazi per livello;
+   - ogni voce di elenco, numerato o no, inizia con «- »; le voci di un elenco annidato sono rientrate di due spazi per livello;
+   - il testo della voce padre che riprende dopo un sottoelenco va su una nuova riga, allo stesso rientro del padre e senza un nuovo trattino; se non c'è testo visibile, non si aggiunge una riga vuota;
    - le celle di tabella sono separate da « | », una riga per riga; le intestazioni sono una riga come le altre;
-   - dentro una voce di elenco o una tabella, paragrafi e `br` diventano spazi, così ogni voce e ogni riga restano su una riga;
+   - dentro una voce di elenco o una tabella, paragrafi e `br` diventano spazi, così ogni tratto di testo della voce e ogni riga di tabella restano su una riga;
 2. `strip_shortcodes`;
 3. `wp_strip_all_tags`, che toglie tutti gli altri tag e lascia il testo dei link, senza URL;
 4. decodifica delle entità HTML in UTF-8 (`&nbsp;` diventa uno spazio). Avviene per ultima: un testo scritto come `&lt;b&gt;` resta il testo letterale `<b>`;
@@ -159,7 +160,7 @@ Per iniziare:
 Mostra, per un post, il documento che verrebbe inviato al Cat, **senza inviare niente**: testo completo, campi inclusi (chiave, etichetta, tipo, lunghezza), campi saltati con il motivo e lunghezza totale. Sopra una soglia di lunghezza compare un avviso, perché il documento diventa un solo vettore e i modelli di embedding hanno un limite di token. Il testo non viene mai troncato.
 
 - Nella scheda **Preview** della pagina del plugin, per un post pubblicato di un tipo abilitato: scegliendolo fra gli ultimi 20 di ogni tipo o indicandone l'ID. Usa le impostazioni salvate: le modifiche non ancora salvate nella scheda Settings non contano. Nella scheda Settings, ogni tipo già abilitato con almeno un post pubblicato ha un link «Preview» che apre l'anteprima del suo post più recente.
-- Da terminale: `wp custom-fields-indexer preview <post_id>`. Accetta qualsiasi ID, ma segnala se il post non verrebbe indicizzato.
+- Da terminale: `wp custom-fields-indexer preview <post_id>`. Accetta qualsiasi ID, ma segnala se il post non verrebbe indicizzato. Mostra sempre il documento effettivo: se per un tipo che Cheshire Cat Chatbot non indicizza più è rimasta una scelta di campi, i campi non vengono aggiunti, come nell'indicizzazione, compaiono con stato `not_applied` e un avviso invita a salvare le impostazioni.
 
 L'anteprima usa lo stesso codice dell'indicizzazione. La pulizia di `post_content` invece riproduce quella di Cheshire Cat Chatbot 2.0.3: se una versione futura la cambia, anteprima e documento inviato possono differire.
 
@@ -294,6 +295,14 @@ chmod +x .githooks/pre-commit .githooks/commit-msg .githooks/check-staged-secret
 
 Gli hook non modificano file o indice Git. Le impostazioni locali degli hook
 non vengono trasferite automaticamente quando si clona il repository.
+
+### Nuova versione
+
+Le modifiche di ogni versione sono in [CHANGELOG.md](CHANGELOG.md). Per una nuova versione:
+
+1. aggiorna il numero, secondo il versionamento semantico, in tre punti: intestazione del plugin (`Version:`), costante `WPCA_VERSION` e `VERSION.txt`, che contiene solo il numero;
+2. aggiungi in `CHANGELOG.md` la sezione `## [x.y.z] - AAAA-MM-GG` e il link di confronto in fondo;
+3. dopo il commit, crea lo zip con `composer build:zip`: si ferma se i tre numeri non coincidono o se il changelog non ha la sezione della versione.
 
 ## Licenza
 

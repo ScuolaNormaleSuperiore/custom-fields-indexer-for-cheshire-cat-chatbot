@@ -10,8 +10,8 @@ Eseguire una sola volta all'inizio della sessione. Ripeterlo solo su richiesta e
 
 1. Leggere questo file.
 2. Leggere [PROJECT.md](PROJECT.md) e il [README](../README.md).
-3. Leggere [ISSUES_TODO.md](ISSUES_TODO.md), se esiste.
-   Leggere anche `strumenti-locali/README.md`, se esiste: descrive gli strumenti locali e come preparare una nuova installazione locale.
+3. Leggere `DEV/CODE_REVIEW/ISSUES_TODO.md`, se esiste.
+   Leggere anche `DEV/strumenti-locali/README.md`, se esiste: descrive gli strumenti locali e come preparare una nuova installazione locale.
 4. Leggere [GIT_WORKFLOW.md](GIT_WORKFLOW.md) solo quando il compito comprende branch, commit o pull request.
 5. Rispondere con `Bootstrap completato`, l'elenco dei file letti, quelli mancanti e il numero di issue aperte per priorità.
 
@@ -24,15 +24,18 @@ Eseguire una sola volta all'inizio della sessione. Ripeterlo solo su richiesta e
 | `AGENTS/AI_BEHAVIOUR.md` | Direttive, bootstrap e gestione delle issue | Sì |
 | `AGENTS/PROJECT.md` | Specifica tecnica, decisioni, fasi, verifiche e passi | Sì |
 | `AGENTS/GIT_WORKFLOW.md` | Branch, commit e pull request | Sì |
-| `AGENTS/ISSUES_TODO.md` | Issue aperte e decisioni non ancora prese | No, locale |
-| `AGENTS/ISSUES_RESOLVED.md` | Archivio delle issue risolte | No, locale |
-| `AGENTS/strumenti-locali/` | Script di verifica contro il sito e il Cat locali; il loro `README.md` descrive anche la preparazione di una nuova installazione locale | No, locale |
+| `DEV/` (nella root) | Link simbolico locale a una cartella privata di sviluppo, fuori dal repository | No, locale |
+| `DEV/CODE_REVIEW/ISSUES_TODO.md` | Issue aperte e decisioni non ancora prese | No, locale |
+| `DEV/CODE_REVIEW/ISSUES_RESOLVED.md` | Archivio delle issue risolte | No, locale |
+| `DEV/strumenti-locali/` | Script di verifica contro il sito e il Cat locali; il loro `README.md` descrive anche la preparazione di una nuova installazione locale | No, locale |
+
+`AGENTS/ISSUES_TODO.md` e `AGENTS/ISSUES_RESOLVED.md` possono esistere come link ai file in `DEV/CODE_REVIEW/`: sono gli stessi file.
 
 Ogni informazione ha un solo file di riferimento: non copiarla in un altro, ma rimandare a quello.
 
 ## Gestione delle issue
 
-Registrare in `AGENTS/ISSUES_TODO.md` il lavoro concreto emerso durante le attività e non svolto subito, con questo formato:
+Registrare in `DEV/CODE_REVIEW/ISSUES_TODO.md` il lavoro concreto emerso durante le attività e non svolto subito, con questo formato:
 
 ```markdown
 ### [PRIORITÀ] Titolo breve
@@ -44,7 +47,7 @@ Registrare in `AGENTS/ISSUES_TODO.md` il lavoro concreto emerso durante le attiv
 - **Note:** Prossimo passo, dipendenze, riferimenti.
 ```
 
-Le priorità sono `Critica`, `Alta`, `Media` e `Bassa`, secondo l'impatto. Quando un'issue è risolta, spostarla in `AGENTS/ISSUES_RESOLVED.md` aggiungendo la data di risoluzione, un riepilogo della soluzione e l'eventuale commit. Se uno dei due file non esiste, crearlo.
+Le priorità sono `Critica`, `Alta`, `Media` e `Bassa`, secondo l'impatto. Quando un'issue è risolta, spostarla in `DEV/CODE_REVIEW/ISSUES_RESOLVED.md` aggiungendo la data di risoluzione, un riepilogo della soluzione e l'eventuale commit. Se uno dei due file non esiste, crearlo.
 
 Le decisioni prese con l'utente vanno in `PROJECT.md` o nel README, non nelle issue. Poiché questi file sono nel repository, non scriverci credenziali, dettagli dell'infrastruttura di produzione, percorsi locali o riferimenti a materiale privato.
 

@@ -234,6 +234,9 @@ final class AdminTest extends TestCase {
 	public function test_page_reminds_the_synchronisation_after_saving(): void {
 		$this->assertStringNotContainsString( 'bulk synchronisation', $this->render() );
 
+		$_GET['settings-updated'] = 'false';
+		$this->assertStringNotContainsString( 'bulk synchronisation', $this->render(), 'Only the value set by options.php counts.' );
+
 		$_GET['settings-updated'] = 'true';
 		$html                     = $this->render();
 		unset( $_GET['settings-updated'] );

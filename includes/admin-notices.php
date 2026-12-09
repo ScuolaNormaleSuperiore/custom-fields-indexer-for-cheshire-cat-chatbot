@@ -111,8 +111,9 @@ function wpca_get_notice_message( array $notice ): string {
  * Prints the notices of the settings page.
  */
 function wpca_render_page_notices(): void {
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only, set by the redirect after clearing.
-	if ( isset( $_GET['wpca-error-cleared'] ) ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only, set to '1' by the redirect after clearing.
+	$cleared = isset( $_GET['wpca-error-cleared'] ) && is_string( $_GET['wpca-error-cleared'] ) ? sanitize_key( wp_unslash( $_GET['wpca-error-cleared'] ) ) : '';
+	if ( '1' === $cleared ) {
 		echo '<div class="notice notice-success inline"><p>' . esc_html__( 'The last error was cleared.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ) . '</p></div>';
 	}
 

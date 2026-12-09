@@ -31,16 +31,8 @@ function wpca_cli_preview( array $args ): void {
 		return;
 	}
 
-	if ( 'publish' !== $post->post_status ) {
-		WP_CLI::warning( sprintf( 'The post is not published (status: %s): Cheshire Cat Chatbot does not index it.', $post->post_status ) );
-	}
-	if ( ! wpca_is_indexed_post_type( $post->post_type ) ) {
-		WP_CLI::warning( sprintf( 'Cheshire Cat Chatbot does not index the post type %s.', $post->post_type ) );
-	}
-	if ( ! function_exists( 'acf_get_field_groups' ) ) {
-		WP_CLI::warning( 'ACF is not active: no field is added.' );
-	} elseif ( array() === wpca_get_selected_keys( $post->post_type ) ) {
-		WP_CLI::warning( sprintf( 'No field is selected for the post type %s: the document is unchanged.', $post->post_type ) );
+	foreach ( wpca_get_preview_warnings( $post ) as $warning ) {
+		WP_CLI::warning( $warning );
 	}
 
 	$preview = wpca_build_preview( $post );

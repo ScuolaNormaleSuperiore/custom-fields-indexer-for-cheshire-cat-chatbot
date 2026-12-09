@@ -66,6 +66,15 @@ function wpca_build_zip(): void {
 	}
 	$version = $header[1];
 
+	$version_file = is_readable( $root . '/VERSION.txt' ) ? trim( (string) file_get_contents( $root . '/VERSION.txt' ) ) : '';
+	if ( $version_file !== $version ) {
+		wpca_build_fail( sprintf( 'the header says %s, VERSION.txt says %s', $version, '' !== $version_file ? $version_file : '(missing)' ) );
+	}
+	$changelog = is_readable( $root . '/CHANGELOG.md' ) ? (string) file_get_contents( $root . '/CHANGELOG.md' ) : '';
+	if ( false === strpos( $changelog, '## [' . $version . ']' ) ) {
+		wpca_build_fail( 'CHANGELOG.md has no section "## [' . $version . ']"' );
+	}
+
 	if ( ! is_dir( $root . '/dist' ) && ! mkdir( $root . '/dist' ) ) {
 		wpca_build_fail( 'cannot create dist/' );
 	}

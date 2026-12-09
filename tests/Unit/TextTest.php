@@ -48,6 +48,49 @@ final class TextTest extends TestCase {
 			'entities decoded'               => array( 'R&amp;S &egrave; l&#8217;ufficio&nbsp;ICT', 'R&S è l’ufficio ICT' ),
 			'multiple spaces'                => array( "Troppi   spazi\t qui  ", 'Troppi spazi qui' ),
 			'indent mark in input is removed' => array( "A\x01B", 'AB' ),
+			'continuation mark is removed'    => array( "A\x02B", 'AB' ),
+			'paragraph double quoted >'       => array( '<p title="x > y">Visible</p>', 'Visible' ),
+			'paragraph single quoted >'       => array( "<p title='x > y'>Visible</p>", 'Visible' ),
+			'list double quoted >'            => array( '<ul title="x > y"><li title="x > y">One</li><li>Two</li></ul>', "- One\n- Two" ),
+			'list single quoted >'            => array( "<ol title='x > y'><li title='x > y'>One</li><li>Two</li></ol>", "- One\n- Two" ),
+			'table double quoted >'           => array( '<table title="x > y"><tr title="x > y"><th title="x > y">A</th><td title="x > y">B</td></tr></table>', 'A | B' ),
+			'table single quoted >'           => array( "<table title='x > y'><tr title='x > y'><th title='x > y'>A</th><td title='x > y'>B</td></tr></table>", 'A | B' ),
+			'opposite attribute quotes'       => array( '<p title="It\'s x > y" data-note=\'Say "x > y"\'>Visible</p>', 'Visible' ),
+			'tags inside attribute'           => array( '<p title="<ul><li>Hidden</li></ul>">Visible</p>', 'Visible' ),
+			'comment with unmatched quote'    => array( "<!-- Don't show this -->\n<p>First's text</p><p>Second</p>", "First's text\n\nSecond" ),
+			'long quoted attribute'           => array( '<p title="' . str_repeat( 'x', 5000 ) . ' > y">Visible</p>', 'Visible' ),
+			'unordered list continuation'     => array(
+				'<ul><li>Parent<ul><li>Child</li></ul>Tail</li><li>Next</li></ul>',
+				"- Parent\n  - Child\nTail\n- Next",
+			),
+			'ordered list continuation'       => array(
+				'<ol><li>Parent<ol><li>Child</li></ol><p>Tail<br>more</p></li><li>Next</li></ol>',
+				"- Parent\n  - Child\nTail more\n- Next",
+			),
+			'multilevel list continuation'    => array(
+				'<ul><li>Root<ol><li>Branch<ul><li>Leaf</li></ul>Branch tail</li></ol>Root tail</li><li>Next</li></ul>',
+				"- Root\n  - Branch\n    - Leaf\n  Branch tail\nRoot tail\n- Next",
+			),
+			'inline list continuation'        => array(
+				'<ul><li>Parent<ul><li>Child</li></ul><em>Tail</em> <strong>more</strong></li></ul>',
+				"- Parent\n  - Child\nTail more",
+			),
+			'multiple sublists continuation'  => array(
+				'<ul><li>Before<ul><li>First</li></ul>Between<ol><li>Second</li></ol>After</li></ul>',
+				"- Before\n  - First\nBetween\n  - Second\nAfter",
+			),
+			'no visible list continuation'    => array(
+				"<ul><li>Parent<ul><li>Child</li></ul> \n&nbsp;<!-- Hidden --><p> </p></li><li>Next</li></ul>",
+				"- Parent\n  - Child\n- Next",
+			),
+			'hidden tags before continuation' => array(
+				'<ul><li>Parent<ul><li>Child</li></ul><script>hidden();</script><style>.hidden{}</style> Tail</li></ul>',
+				"- Parent\n  - Child\nTail",
+			),
+			'multilevel no continuation'      => array(
+				'<ul><li>Root<ol><li>Branch<ul><li>Leaf</li></ul></li><li>Sibling</li></ol></li><li>Next</li></ul>',
+				"- Root\n  - Branch\n    - Leaf\n  - Sibling\n- Next",
+			),
 		);
 	}
 

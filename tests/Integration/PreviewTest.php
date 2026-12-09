@@ -106,6 +106,42 @@ final class PreviewTest extends TestCase {
 
 		$_GET['wpca_preview_id'] = '34';
 		$this->assertSame( 34, wpca_get_requested_preview_id() );
+
+		$_GET['wpca_preview_id'] = '';
+		$this->assertSame( 12, wpca_get_requested_preview_id(), 'An empty typed ID leaves the menu choice.' );
+	}
+
+	/**
+	 * Only digits are accepted as post ID: other values are invalid, not converted.
+	 */
+	public function test_requested_id_accepts_only_digits(): void {
+		$this->assertSame( 0, wpca_get_requested_preview_id(), 'Nothing requested.' );
+
+		foreach ( array( '12abc', '-5', 'dog', '0', '1.5', '1e3' ) as $value ) {
+			$_GET['wpca_preview_id'] = $value;
+			$this->assertSame( -1, wpca_get_requested_preview_id(), "Typed value $value." );
+		}
+
+		unset( $_GET['wpca_preview_id'] );
+		$_GET['wpca_preview'] = '12abc';
+		$this->assertSame( -1, wpca_get_requested_preview_id(), 'Menu value 12abc.' );
+
+		$_GET['wpca_preview'] = array( '12' );
+		$this->assertSame( 0, wpca_get_requested_preview_id(), 'An array is ignored.' );
+	}
+
+	/**
+	 * An invalid ID is explained, without converting it into another post.
+	 */
+	public function test_preview_explains_an_invalid_id(): void {
+		$post_id = $this->book();
+		$this->select_fields( array( 'field_wpca_summary' ) );
+		$_GET['wpca_preview_id'] = $post_id . 'abc';
+
+		$html = $this->render();
+
+		$this->assertStringContainsString( 'The post ID is not valid', $html );
+		$this->assertStringNotContainsString( '<textarea', $html );
 	}
 
 	/**
@@ -172,6 +208,50 @@ final class PreviewTest extends TestCase {
 		$this->assertStringContainsString( 'Summary: &lt;script&gt;alert(1)&lt;/script&gt;', $html );
 		$this->assertStringNotContainsString( '<script>alert(1)', $html );
 		$this->assertStringNotContainsString( '<em>one</em>', $html );
+	}
+
+	/**
+	 * A selection left for a post type no longer indexed: the preview shows the document
+	 * the filter would send, without the fields, and the command-line warnings say why.
+	 */
+	public function test_preview_ignores_a_selection_for_a_post_type_no_longer_indexed(): void {
+		update_option( 'cheshire_plugin_declarative_memory_post_types', array( self::POST_TYPE ) );
+		$post_id = $this->book( array( 'post_content' => '<p>Original.</p>' ), 'Additional text' );
+		$this->select_fields( array( 'field_wpca_summary' ) );
+		$post = $this->existing_post( $post_id );
+		$this->assertTrue( wpca_build_preview( $post )['applied'], 'Indexed post type: fields added.' );
+
+		// Cheshire Cat Chatbot stops indexing the post type while the selection stays stored.
+		remove_action( 'add_option_cheshire_plugin_declarative_memory_post_types', 'wpca_revalidate_fields' );
+		remove_action( 'update_option_cheshire_plugin_declarative_memory_post_types', 'wpca_revalidate_fields' );
+		update_option( 'cheshire_plugin_declarative_memory_post_types', array( 'page' ) );
+		$this->assertSame( array( 'field_wpca_summary' ), wpca_get_selected_keys( self::POST_TYPE ) );
+
+		$preview  = wpca_build_preview( $post );
+		$data     = array( 'content' => wpca_get_original_content( $post ) );
+		$filtered = wpca_filter_declarative_memory_data( $data, $post );
+		$statuses = array_column( $preview['fields'], 'status', 'key' );
+
+		$this->assertFalse( $preview['applied'] );
+		$this->assertSame( 'Original.', $preview['content'] );
+		$this->assertSame( $filtered['content'], $preview['content'], 'Preview and filter agree.' );
+		$this->assertSame( 'not_applied', $statuses['field_wpca_summary'] );
+		$this->assertSame( '', array_column( $preview['fields'], 'text', 'key' )['field_wpca_summary'] );
+		$this->assertSame( 'not_selected', $statuses['field_wpca_body'] );
+
+		$warnings = implode( "\n", wpca_get_preview_warnings( $post ) );
+		$this->assertStringContainsString( 'Cheshire Cat Chatbot does not index the post type wpca_book.', $warnings );
+		$this->assertStringContainsString( 'Fields are selected for the post type wpca_book, but it is not among the post types indexed', $warnings );
+	}
+
+	/**
+	 * The command-line warnings for a post that would be indexed with its fields: none.
+	 */
+	public function test_no_preview_warnings_for_an_indexed_post(): void {
+		$post_id = $this->book();
+		$this->select_fields( array( 'field_wpca_summary' ) );
+
+		$this->assertSame( array(), wpca_get_preview_warnings( $this->existing_post( $post_id ) ) );
 	}
 
 	/**

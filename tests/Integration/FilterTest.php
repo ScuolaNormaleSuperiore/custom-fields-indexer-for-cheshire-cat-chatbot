@@ -111,4 +111,41 @@ final class FilterTest extends TestCase {
 		$this->assertSame( $filtered['content'], $preview['content'] );
 		$this->assertCount( count( self::SUPPORTED_KEYS ), $preview['fields'] );
 	}
+
+	/**
+	 * Greater-than signs in quoted attributes stay out of both indexing and preview.
+	 */
+	public function test_quoted_attributes_do_not_contaminate_the_document(): void {
+		$post = $this->book( 'Main text.' );
+		$html = '<p title="x > y">Visible</p><ul title=\'x > y\'><li title="x > y">One</li></ul>'
+			. '<table><tr><td title="x > y">A</td><td title=\'x > y\'>B</td></tr></table>';
+		update_field( 'field_wpca_body', $html, $post->ID );
+		$this->select_fields( array( 'field_wpca_body' ) );
+		$data = $this->document( $post );
+
+		$filtered = apply_filters( 'cheshirecat_declarative_memory_data', $data, $post );
+		$preview  = wpca_build_preview( $post );
+
+		$this->assertSame( "Main text.\n\nBody: Visible\n\n- One\n\nA | B", $filtered['content'] );
+		$this->assertSame( $filtered['content'], $preview['content'] );
+		$this->assertSame( $data['metadata'], $filtered['metadata'] );
+	}
+
+	/**
+	 * Text after a sublist returns to its parent in both indexing and preview.
+	 */
+	public function test_nested_list_continuations_keep_the_parent_level(): void {
+		$post = $this->book( 'Main text.' );
+		$html = '<ul><li>Root<ol><li>Branch<ul><li>Leaf</li></ul>Branch tail</li></ol>Root tail</li><li>Next</li></ul>';
+		update_field( 'field_wpca_body', $html, $post->ID );
+		$this->select_fields( array( 'field_wpca_body' ) );
+		$data = $this->document( $post );
+
+		$filtered = apply_filters( 'cheshirecat_declarative_memory_data', $data, $post );
+		$preview  = wpca_build_preview( $post );
+
+		$this->assertSame( "Main text.\n\nBody:\n- Root\n  - Branch\n    - Leaf\n  Branch tail\nRoot tail\n- Next", $filtered['content'] );
+		$this->assertSame( $filtered['content'], $preview['content'] );
+		$this->assertSame( $data['metadata'], $filtered['metadata'] );
+	}
 }

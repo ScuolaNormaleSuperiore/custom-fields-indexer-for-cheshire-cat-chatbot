@@ -317,16 +317,30 @@ function wpca_get_preview_post( int $post_id ) {
 }
 
 /**
+ * Reads a post ID from the address.
+ *
+ * Only digits are accepted: values such as "12abc" or "-5" are invalid, not converted.
+ *
+ * @param string $name Query parameter.
+ * @return int Post ID; 0 if the parameter is missing or empty; -1 if it is not a valid ID.
+ */
+function wpca_get_query_post_id( string $name ): int {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only: the preview changes nothing.
+	$raw = isset( $_GET[ $name ] ) && is_string( $_GET[ $name ] ) ? sanitize_text_field( wp_unslash( $_GET[ $name ] ) ) : '';
+	if ( '' === $raw ) {
+		return 0;
+	}
+	return ctype_digit( $raw ) && (int) $raw > 0 ? (int) $raw : -1;
+}
+
+/**
  * Returns the post ID requested for the preview: the typed ID, otherwise the one chosen in the menu.
  *
- * @return int Post ID, 0 if none.
+ * @return int Post ID; 0 if none; -1 if the requested value is not a valid ID.
  */
 function wpca_get_requested_preview_id(): int {
-	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read only: the preview changes nothing.
-	$typed  = isset( $_GET['wpca_preview_id'] ) ? absint( wp_unslash( $_GET['wpca_preview_id'] ) ) : 0;
-	$chosen = isset( $_GET['wpca_preview'] ) ? absint( wp_unslash( $_GET['wpca_preview'] ) ) : 0;
-	// phpcs:enable WordPress.Security.NonceVerification.Recommended
-	return $typed > 0 ? $typed : $chosen;
+	$typed = wpca_get_query_post_id( 'wpca_preview_id' );
+	return 0 !== $typed ? $typed : wpca_get_query_post_id( 'wpca_preview' );
 }
 
 /**
@@ -371,7 +385,7 @@ function wpca_render_preview_section(): void {
 		<?php submit_button( __( 'Preview', 'custom-fields-indexer-for-cheshire-cat-chatbot' ), 'secondary', '', false ); ?>
 	</form>
 	<?php
-	if ( $requested > 0 ) {
+	if ( 0 !== $requested ) {
 		wpca_render_preview( $requested );
 	}
 }
@@ -379,9 +393,13 @@ function wpca_render_preview_section(): void {
 /**
  * Prints the preview of a post, or why it cannot be previewed.
  *
- * @param int $post_id Requested post ID.
+ * @param int $post_id Requested post ID; -1 if the requested value is not a valid ID.
  */
 function wpca_render_preview( int $post_id ): void {
+	if ( $post_id <= 0 ) {
+		echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'The post ID is not valid: enter a positive whole number.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ) . '</p></div>';
+		return;
+	}
 	$post = wpca_get_preview_post( $post_id );
 	if ( ! $post instanceof WP_Post ) {
 		$reasons = array(
@@ -401,6 +419,7 @@ function wpca_render_preview( int $post_id ): void {
 		'included'     => __( 'Included', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
 		'empty'        => __( 'Empty: skipped', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
 		'not_selected' => __( 'Not selected', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+		'not_applied'  => __( 'Not added: post type not indexed', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
 	);
 	$edit     = get_edit_post_link( $post->ID, 'raw' );
 	$title    = wpca_clean_title( $post->post_title );
@@ -513,8 +532,9 @@ function wpca_render_settings_row( array $row ): void {
  * After saving, reminds that the documents already in the Cat change only with a new synchronisation.
  */
 function wpca_render_resync_reminder(): void {
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only, set by options.php after a save.
-	if ( ! isset( $_GET['settings-updated'] ) ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only, set to 'true' by options.php after a save.
+	$updated = isset( $_GET['settings-updated'] ) && is_string( $_GET['settings-updated'] ) ? sanitize_key( wp_unslash( $_GET['settings-updated'] ) ) : '';
+	if ( 'true' !== $updated ) {
 		return;
 	}
 

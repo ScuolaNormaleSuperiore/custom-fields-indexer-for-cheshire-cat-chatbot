@@ -170,8 +170,10 @@ final class AdminNoticesTest extends TestCase {
 	 * After clearing, the page confirms it.
 	 */
 	public function test_page_confirms_the_clearing(): void {
-		$_GET['wpca-error-cleared'] = '1';
+		$_GET['wpca-error-cleared'] = 'yes';
+		$this->assertStringNotContainsString( 'The last error was cleared.', $this->output( 'wpca_render_page_notices' ), 'Only the value set by the redirect counts.' );
 
+		$_GET['wpca-error-cleared'] = '1';
 		$this->assertStringContainsString( 'The last error was cleared.', $this->output( 'wpca_render_page_notices' ) );
 	}
 

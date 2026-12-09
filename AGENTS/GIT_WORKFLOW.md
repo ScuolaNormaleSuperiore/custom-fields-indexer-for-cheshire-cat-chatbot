@@ -28,4 +28,4 @@ Descrivere:
 - gli effetti su installazione e configurazione;
 - l'eventuale procedura di rollback, distinguendo codice, dati indicizzati nel Cat e patch.
 
-Citare le voci pertinenti di `AGENTS/ISSUES_TODO.md`, se ce ne sono.
+Citare le voci pertinenti di `DEV/CODE_REVIEW/ISSUES_TODO.md`, se ce ne sono.

@@ -72,10 +72,7 @@ function wpca_filter_declarative_memory_data( $data, $post ) {
 	if ( ! is_array( $data ) || ! isset( $data['content'] ) || ! is_string( $data['content'] ) || ! $post instanceof WP_Post ) {
 		return $data;
 	}
-	if ( array() === wpca_get_selected_keys( $post->post_type ) ) {
-		return $data;
-	}
-	if ( ! in_array( $post->post_type, wpca_get_candidate_post_types(), true ) ) {
+	if ( ! wpca_fields_apply_to( $post ) ) {
 		return $data;
 	}
 
@@ -90,14 +87,30 @@ function wpca_filter_declarative_memory_data( $data, $post ) {
 }
 
 /**
+ * Tells whether the selected fields are added to the document of a post.
+ *
+ * Shared by the filter and the preview: fields are added only if some are selected for
+ * the post type and Cheshire Cat Chatbot indexes it according to its configuration. A
+ * selection left for a post type no longer indexed is ignored.
+ *
+ * @param WP_Post $post Post.
+ * @return bool Whether the fields are added.
+ */
+function wpca_fields_apply_to( WP_Post $post ): bool {
+	return array() !== wpca_get_selected_keys( $post->post_type )
+		&& in_array( $post->post_type, wpca_get_candidate_post_types(), true );
+}
+
+/**
  * Records an error of the filter in the PHP log and in the wpca_last_error option.
  *
  * @param int    $post_id Post being indexed.
  * @param string $message Error message.
  */
 function wpca_record_error( int $post_id, string $message ): void {
+	// Line breaks become spaces in the log only, so that a message cannot forge separate log entries.
 	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Errors of the filter must reach the PHP log (README, "Come funziona").
-	error_log( sprintf( '[Custom Fields Indexer for Cheshire Cat Chatbot] Post %d: %s', $post_id, $message ) );
+	error_log( sprintf( '[Custom Fields Indexer for Cheshire Cat Chatbot] Post %d: %s', $post_id, str_replace( array( "\r\n", "\r", "\n" ), ' ', $message ) ) );
 	update_option(
 		'wpca_last_error',
 		array(
@@ -122,15 +135,54 @@ function wpca_get_original_content( WP_Post $post ): string {
 /**
  * Builds the document that would be sent to the Cat for a post, without sending it.
  *
+ * Applies the same conditions as the filter (wpca_fields_apply_to()). When the fields
+ * are not added, the selected ones are reported as 'not_applied', without text, and
+ * the content is the original one.
+ *
  * @param WP_Post $post Post.
- * @return array{content: string, fields: array<int, array{key: string, name: string, label: string, type: string, status: string, text: string}>} Document content and field report.
+ * @return array{content: string, applied: bool, fields: array<int, array{key: string, name: string, label: string, type: string, status: string, text: string}>} Document content, whether the fields are added, field report.
  */
 function wpca_build_preview( WP_Post $post ): array {
-	$report = wpca_get_field_report( $post );
+	$applied = wpca_fields_apply_to( $post );
+	$report  = wpca_get_field_report( $post );
+	if ( ! $applied ) {
+		foreach ( $report as $index => $entry ) {
+			if ( 'not_selected' !== $entry['status'] ) {
+				$report[ $index ]['status'] = 'not_applied';
+				$report[ $index ]['text']   = '';
+			}
+		}
+	}
 	return array(
-		'content' => wpca_compose_content( wpca_get_original_content( $post ), wpca_get_blocks( $report ) ),
+		'content' => wpca_compose_content( wpca_get_original_content( $post ), $applied ? wpca_get_blocks( $report ) : array() ),
+		'applied' => $applied,
 		'fields'  => $report,
 	);
+}
+
+/**
+ * Returns the warnings of the command-line preview: why the document of a post would
+ * not be sent, or would be sent without the fields.
+ *
+ * @param WP_Post $post Post.
+ * @return array<int, string> Warnings, in English like the other WP-CLI messages.
+ */
+function wpca_get_preview_warnings( WP_Post $post ): array {
+	$warnings = array();
+	if ( 'publish' !== $post->post_status ) {
+		$warnings[] = sprintf( 'The post is not published (status: %s): Cheshire Cat Chatbot does not index it.', $post->post_status );
+	}
+	if ( ! wpca_is_indexed_post_type( $post->post_type ) ) {
+		$warnings[] = sprintf( 'Cheshire Cat Chatbot does not index the post type %s.', $post->post_type );
+	}
+	if ( ! function_exists( 'acf_get_field_groups' ) ) {
+		$warnings[] = 'ACF is not active: no field is added.';
+	} elseif ( array() === wpca_get_selected_keys( $post->post_type ) ) {
+		$warnings[] = sprintf( 'No field is selected for the post type %s: the document is unchanged.', $post->post_type );
+	} elseif ( ! wpca_fields_apply_to( $post ) ) {
+		$warnings[] = sprintf( 'Fields are selected for the post type %s, but it is not among the post types indexed by Cheshire Cat Chatbot: they are not added. Save the settings to remove them.', $post->post_type );
+	}
+	return $warnings;
 }
 
 /**

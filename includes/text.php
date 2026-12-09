@@ -13,6 +13,12 @@ defined( 'ABSPATH' ) || exit;
  */
 const WPCA_INDENT_MARK = "\x01";
 
+/*
+ * Marks an optional parent continuation after a sublist. Removed with the whole
+ * line when no visible text follows, so list formatting does not add blank lines.
+ */
+const WPCA_LIST_CONTINUATION_MARK = "\x02";
+
 /**
  * Converts HTML into plain text, keeping the structure of paragraphs, lists and tables.
  *
@@ -24,7 +30,7 @@ const WPCA_INDENT_MARK = "\x01";
  * @return string Plain text without markup.
  */
 function wpca_html_to_text( string $html ): string {
-	$text = str_replace( array( "\r\n", "\r", WPCA_INDENT_MARK ), array( "\n", "\n", '' ), $html );
+	$text = str_replace( array( "\r\n", "\r", WPCA_INDENT_MARK, WPCA_LIST_CONTINUATION_MARK ), array( "\n", "\n", '', '' ), $html );
 	$text = wpca_html_structure_to_text( $text );
 	$text = strip_shortcodes( $text );
 	$text = wp_strip_all_tags( $text );
@@ -46,11 +52,13 @@ function wpca_clean_title( string $title ): string {
  * Replaces the structural HTML tags with line breaks, list dashes and cell separators.
  *
  * - Paragraphs, br, headings, div and similar block tags become line breaks.
- * - Each list item, ordered or not, becomes a line starting with "- "; nested
+ * - Each list item, ordered or not, starts with "- "; nested
  *   items are indented by two spaces per level.
+ * - Text after a sublist resumes on a new line at the parent's indentation,
+ *   without another dash. Empty continuation lines are discarded.
  * - Table cells are separated by " | ", one line per row.
  * - Inside list items and tables, block tags and line breaks become spaces, so
- *   that an item or a row stays on one line.
+ *   that each text segment or table row stays on one line.
  *
  * Other tags are kept, for wp_strip_all_tags to remove them.
  *
@@ -58,7 +66,8 @@ function wpca_clean_title( string $title ): string {
  * @return string HTML with the structural tags replaced.
  */
 function wpca_html_structure_to_text( string $html ): string {
-	$tokens = preg_split( '/(<[^>]*>)/', $html, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY );
+	// Keep quoted attributes and comments whole: their contents are not document text or structural tags.
+	$tokens = preg_split( '/(<!--.*?-->|<(?:[^>"\']++|"[^"]*"|\'[^\']*\')*>)/s', $html, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY );
 	if ( false === $tokens ) {
 		return $html;
 	}
@@ -83,7 +92,9 @@ function wpca_html_structure_to_text( string $html ): string {
 			case 'ul':
 			case 'ol':
 				$list_depth = $closing ? max( 0, $list_depth - 1 ) : $list_depth + 1;
-				if ( ( $closing && 0 === $list_depth ) || ( ! $closing && 1 === $list_depth ) ) {
+				if ( $closing && $list_depth > 0 ) {
+					$text .= "\n" . WPCA_LIST_CONTINUATION_MARK . str_repeat( WPCA_INDENT_MARK . WPCA_INDENT_MARK, $list_depth - 1 );
+				} elseif ( $closing || 1 === $list_depth ) {
 					$text .= "\n";
 				}
 				break;
@@ -122,7 +133,7 @@ function wpca_html_structure_to_text( string $html ): string {
 
 /**
  * Normalizes whitespace: one space at most between words, no spaces at line ends,
- * at most one blank line in a row, no empty list items.
+ * at most one blank line in a row, no empty list items or generated continuations.
  *
  * @param string $text Plain text.
  * @return string Normalized text.
@@ -133,6 +144,13 @@ function wpca_normalize_whitespace( string $text ): string {
 	$lines = array();
 	foreach ( explode( "\n", $text ) as $line ) {
 		$line = trim( $line );
+		if ( 0 === strpos( $line, WPCA_LIST_CONTINUATION_MARK ) ) {
+			// Keep the parent's indentation, but discard formatting spaces before its text.
+			$line = (string) preg_replace( '/^' . WPCA_LIST_CONTINUATION_MARK . '(' . WPCA_INDENT_MARK . '*)[ \t\f]*/', '$1', $line );
+			if ( '' === str_replace( WPCA_INDENT_MARK, '', $line ) ) {
+				continue;
+			}
+		}
 		if ( 1 === preg_match( '/^' . WPCA_INDENT_MARK . '*-$/', $line ) ) {
 			continue;
 		}

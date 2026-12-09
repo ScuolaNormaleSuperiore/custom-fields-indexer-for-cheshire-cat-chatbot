@@ -270,7 +270,7 @@ Prove in locale, con il criterio 2 dopo ognuna: caricamento che fallisce (Cat lo
 ### Test automatici
 
 - **Unità**, con PHPUnit e Brain Monkey per le funzioni WordPress:
-  - conversione da HTML con casi fissi, compresi elenchi, tabelle, HTML vuoto ed entità (`&lt;b&gt;` diventa il testo `<b>`, nessun tag di markup nel risultato);
+  - conversione da HTML con casi fissi, compresi elenchi, tabelle, HTML vuoto ed entità (`&lt;b&gt;` diventa il testo `<b>`, nessun tag di markup nel risultato); regressioni per `>` e tag apparenti negli attributi tra virgolette singole o doppie, commenti con virgolette e attributi lunghi; testo che riprende dopo sottoelenchi ordinati, non ordinati e su più livelli, anche senza continuazione visibile;
   - ogni gestore, con valori vuoti, non validi e post non pubblicati;
   - titoli con apostrofi, entità e tag;
   - formato dei blocchi: stessa riga, a capo per elenchi e tabelle, `post_content` vuoto;

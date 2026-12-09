@@ -237,4 +237,35 @@ final class DocumentTest extends TestCase {
 		$this->assertStringContainsString( 'Post 7: Handler failure', (string) file_get_contents( $log ) );
 		unlink( $log );
 	}
+
+	/**
+	 * Line breaks in the message do not create separate log entries; the stored message is unchanged.
+	 */
+	public function test_record_error_keeps_the_log_entry_on_one_line(): void {
+		$message = "Bad value\n[01-Jan-2026 00:00:00 UTC] Forged entry\r\nEnd";
+		Functions\expect( 'update_option' )
+			->once()
+			->with(
+				'wpca_last_error',
+				\Mockery::on(
+					static function ( $value ) use ( $message ): bool {
+						return is_array( $value ) && $message === $value['message'];
+					}
+				),
+				false
+			);
+
+		$log      = (string) tempnam( sys_get_temp_dir(), 'wpca' );
+		$previous = ini_set( 'error_log', $log );
+		try {
+			wpca_record_error( 7, $message );
+		} finally {
+			ini_set( 'error_log', (string) $previous );
+		}
+
+		$written = (string) file_get_contents( $log );
+		unlink( $log );
+		$this->assertSame( 0, substr_count( rtrim( $written ), "\n" ), 'One log line.' );
+		$this->assertStringContainsString( 'Post 7: Bad value [01-Jan-2026 00:00:00 UTC] Forged entry End', $written );
+	}
 }
