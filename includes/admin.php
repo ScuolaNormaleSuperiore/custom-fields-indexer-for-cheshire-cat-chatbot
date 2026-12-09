@@ -23,6 +23,11 @@ const WPCA_CHESHIRE_CAT_SYNC_PAGE = 'cheshire-cat-declarative-memory-sync';
 const WPCA_PREVIEW_CHOICES = 20;
 
 /**
+ * Tab of the settings page that shows the preview. Without the tab parameter the page shows the settings.
+ */
+const WPCA_PREVIEW_TAB = 'preview';
+
+/**
  * Adds the settings page under Settings.
  */
 function wpca_add_settings_page(): void {
@@ -141,31 +146,94 @@ function wpca_render_settings_page(): void {
 			return;
 		}
 
-		$rows = wpca_get_settings_rows();
+		wpca_render_tabs();
+		if ( WPCA_PREVIEW_TAB === wpca_get_current_tab() ) {
+			wpca_render_preview_section();
+		} else {
+			wpca_render_settings_form();
+		}
 		?>
-		<form method="post" action="options.php">
-			<?php settings_fields( 'wpca_settings' ); ?>
-			<p>
-				<?php esc_html_e( 'Choose the ACF fields that are added to the documents sent to the declarative memory of the Cat. Only the post types indexed by Cheshire Cat Chatbot that have supported fields are listed.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?>
-			</p>
-			<p>
-				<?php esc_html_e( 'A field is not necessarily public because the post is published: check with the preview that no internal data are sent.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?>
-			</p>
-			<?php if ( array() === $rows ) : ?>
-				<p><strong><?php esc_html_e( 'No post type indexed by Cheshire Cat Chatbot has supported ACF fields.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></strong></p>
-			<?php else : ?>
-				<table class="form-table" role="presentation">
-					<tbody>
-						<?php foreach ( $rows as $row ) : ?>
-							<?php wpca_render_settings_row( $row ); ?>
-						<?php endforeach; ?>
-					</tbody>
-				</table>
-				<?php submit_button(); ?>
-			<?php endif; ?>
-		</form>
-		<?php wpca_render_preview_section(); ?>
 	</div>
+	<?php
+}
+
+/**
+ * Returns the tab requested in the address: the preview, or the settings for any other value.
+ *
+ * @return string WPCA_PREVIEW_TAB or 'settings'.
+ */
+function wpca_get_current_tab(): string {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only: it chooses what is shown.
+	$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+	return WPCA_PREVIEW_TAB === $tab ? WPCA_PREVIEW_TAB : 'settings';
+}
+
+/**
+ * Returns the address of a tab of the settings page.
+ *
+ * @param string $tab WPCA_PREVIEW_TAB or 'settings'.
+ * @return string URL.
+ */
+function wpca_get_tab_url( string $tab ): string {
+	$url = admin_url( 'options-general.php?page=' . WPCA_SETTINGS_PAGE );
+	return WPCA_PREVIEW_TAB === $tab ? add_query_arg( 'tab', WPCA_PREVIEW_TAB, $url ) : $url;
+}
+
+/**
+ * Prints the tabs of the settings page, with the current one highlighted.
+ */
+function wpca_render_tabs(): void {
+	$tabs    = array(
+		'settings'       => __( 'Settings', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+		WPCA_PREVIEW_TAB => __( 'Preview', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+	);
+	$current = wpca_get_current_tab();
+	echo '<nav class="nav-tab-wrapper wp-clearfix" aria-label="' . esc_attr__( 'Sections of the page', 'custom-fields-indexer-for-cheshire-cat-chatbot' ) . '">';
+	foreach ( $tabs as $tab => $label ) {
+		printf(
+			'<a href="%1$s" class="nav-tab%2$s"%3$s>%4$s</a>',
+			esc_url( wpca_get_tab_url( $tab ) ),
+			$current === $tab ? ' nav-tab-active' : '',
+			$current === $tab ? ' aria-current="page"' : '',
+			esc_html( $label )
+		);
+	}
+	echo '</nav>';
+}
+
+/**
+ * Prints the settings tab: the form with the post types and their fields.
+ */
+function wpca_render_settings_form(): void {
+	$rows = wpca_get_settings_rows();
+	?>
+	<form method="post" action="options.php">
+		<?php settings_fields( 'wpca_settings' ); ?>
+		<p>
+			<?php esc_html_e( 'Choose the ACF fields that are added to the documents sent to the declarative memory of the Cat. Only the post types indexed by Cheshire Cat Chatbot that have supported fields are listed.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?>
+		</p>
+		<p>
+			<?php
+			printf(
+				/* translators: %s: link to the Preview tab. */
+				esc_html__( 'A field is not necessarily public because the post is published: check with the %s that no internal data are sent.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+				'<a href="' . esc_url( wpca_get_tab_url( WPCA_PREVIEW_TAB ) ) . '">' . esc_html__( 'preview', 'custom-fields-indexer-for-cheshire-cat-chatbot' ) . '</a>'
+			);
+			?>
+		</p>
+		<?php if ( array() === $rows ) : ?>
+			<p><strong><?php esc_html_e( 'No post type indexed by Cheshire Cat Chatbot has supported ACF fields.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></strong></p>
+		<?php else : ?>
+			<table class="form-table" role="presentation">
+				<tbody>
+					<?php foreach ( $rows as $row ) : ?>
+						<?php wpca_render_settings_row( $row ); ?>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+			<?php submit_button(); ?>
+		<?php endif; ?>
+	</form>
 	<?php
 }
 
@@ -204,6 +272,26 @@ function wpca_get_preview_choices(): array {
 		}
 	}
 	return $choices;
+}
+
+/**
+ * Returns the latest published post of a post type, the one opened by its "Preview" link.
+ *
+ * @param string $post_type Post type.
+ * @return int Post ID, 0 if the post type has no published post.
+ */
+function wpca_get_latest_post_id( string $post_type ): int {
+	$ids = get_posts(
+		array(
+			'post_type'   => $post_type,
+			'post_status' => 'publish',
+			'numberposts' => 1,
+			'orderby'     => 'date',
+			'order'       => 'DESC',
+			'fields'      => 'ids',
+		)
+	);
+	return array() !== $ids ? (int) $ids[0] : 0;
 }
 
 /**
@@ -248,16 +336,25 @@ function wpca_render_preview_section(): void {
 	$choices   = wpca_get_preview_choices();
 	$requested = wpca_get_requested_preview_id();
 	?>
-	<h2 id="wpca-preview"><?php esc_html_e( 'Preview', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></h2>
 	<p><?php esc_html_e( 'Shows the document that would be sent to the Cat for a published post of an enabled post type. Nothing is sent.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></p>
+	<p>
+		<?php
+		printf(
+			/* translators: %s: link to the Settings tab. */
+			esc_html__( 'The preview uses the saved %s: changes not yet saved are not shown.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+			'<a href="' . esc_url( wpca_get_tab_url( 'settings' ) ) . '">' . esc_html__( 'settings', 'custom-fields-indexer-for-cheshire-cat-chatbot' ) . '</a>'
+		);
+		?>
+	</p>
 	<?php if ( array() === $choices ) : ?>
 		<p><?php esc_html_e( 'Enable a post type with published posts to preview its documents.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></p>
 		<?php
 		return;
 	endif;
 	?>
-	<form method="get" action="<?php echo esc_url( admin_url( 'options-general.php' ) . '#wpca-preview' ); ?>">
+	<form method="get" action="<?php echo esc_url( admin_url( 'options-general.php' ) ); ?>">
 		<input type="hidden" name="page" value="<?php echo esc_attr( WPCA_SETTINGS_PAGE ); ?>" />
+		<input type="hidden" name="tab" value="<?php echo esc_attr( WPCA_PREVIEW_TAB ); ?>" />
 		<label for="wpca-preview-select"><?php esc_html_e( 'Recent post', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></label>
 		<select id="wpca-preview-select" name="wpca_preview">
 			<option value=""><?php esc_html_e( '— Choose —', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></option>
@@ -371,6 +468,21 @@ function wpca_render_settings_row( array $row ): void {
 				<?php echo esc_html( $row['label'] ); ?>
 			</label>
 			<br /><code><?php echo esc_html( $row['post_type'] ); ?></code>
+			<?php
+			// The preview uses the saved settings: the link is offered only for a post type already enabled.
+			$latest = $row['enabled'] ? wpca_get_latest_post_id( $row['post_type'] ) : 0;
+			if ( $latest > 0 ) :
+				?>
+				<br /><a href="<?php echo esc_url( add_query_arg( 'wpca_preview', $latest, wpca_get_tab_url( WPCA_PREVIEW_TAB ) ) ); ?>" class="wpca-preview-link">
+					<?php esc_html_e( 'Preview', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?>
+					<span class="screen-reader-text">
+						<?php
+						/* translators: %s: post type label. */
+						echo esc_html( sprintf( __( 'the latest published post of %s', 'custom-fields-indexer-for-cheshire-cat-chatbot' ), $row['label'] ) );
+						?>
+					</span>
+				</a>
+			<?php endif; ?>
 		</th>
 		<td>
 			<fieldset>

@@ -23,6 +23,14 @@ final class AdminTest extends TestCase {
 	}
 
 	/**
+	 * Removes the request variables set by the tests.
+	 */
+	public function tear_down(): void {
+		unset( $_GET['tab'], $_GET['settings-updated'] );
+		parent::tear_down();
+	}
+
+	/**
 	 * Returns the rows of the settings page by post type.
 	 *
 	 * @return array<string, array{post_type: string, label: string, enabled: bool, fields: array<int, array{key: string, name: string, label: string, type: string, checked: bool}>}> Rows.
@@ -240,5 +248,88 @@ final class AdminTest extends TestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 
 		$this->assertSame( '', $this->render() );
+	}
+	/**
+	 * Without the tab parameter the page shows the settings tab, highlighted, and not the preview.
+	 */
+	public function test_settings_tab_is_the_default(): void {
+		$this->select_fields( array( 'field_wpca_body' ) );
+		self::factory()->post->create( array( 'post_type' => self::POST_TYPE ) );
+
+		$html = $this->render();
+
+		$this->assertMatchesRegularExpression( '/<nav class="nav-tab-wrapper[^"]*"[^>]*>/', $html );
+		$this->assertMatchesRegularExpression( '/page=custom-fields-indexer-for-cheshire-cat-chatbot" class="nav-tab nav-tab-active" aria-current="page">Settings</', $html );
+		$this->assertMatchesRegularExpression( '/tab=preview" class="nav-tab">Preview</', $html );
+		$this->assertStringContainsString( 'action="options.php"', $html );
+		$this->assertStringNotContainsString( 'name="wpca_preview"', $html );
+	}
+
+	/**
+	 * The preview tab shows the choice of the post, without the form of the settings.
+	 */
+	public function test_preview_tab_shows_only_the_preview(): void {
+		$this->select_fields( array( 'field_wpca_body' ) );
+		self::factory()->post->create( array( 'post_type' => self::POST_TYPE ) );
+		$_GET['tab'] = 'preview';
+
+		$html = $this->render();
+
+		$this->assertMatchesRegularExpression( '/tab=preview" class="nav-tab nav-tab-active" aria-current="page">Preview</', $html );
+		$this->assertStringContainsString( 'name="wpca_preview"', $html );
+		$this->assertStringContainsString( '<input type="hidden" name="tab" value="preview" />', $html );
+		$this->assertStringContainsString( 'The preview uses the saved', $html );
+		$this->assertStringNotContainsString( 'action="options.php"', $html );
+	}
+
+	/**
+	 * An unknown tab shows the settings.
+	 */
+	public function test_unknown_tab_shows_the_settings(): void {
+		$_GET['tab'] = 'other';
+
+		$this->assertSame( 'settings', wpca_get_current_tab() );
+		$this->assertStringContainsString( 'action="options.php"', $this->render() );
+	}
+
+	/**
+	 * The two tabs link each other.
+	 */
+	public function test_tabs_link_each_other(): void {
+		$this->select_fields( array( 'field_wpca_body' ) );
+		self::factory()->post->create( array( 'post_type' => self::POST_TYPE ) );
+		$settings_url = esc_url( wpca_get_tab_url( 'settings' ) );
+		$preview_url  = esc_url( wpca_get_tab_url( 'preview' ) );
+
+		$this->assertStringEndsWith( 'options-general.php?page=custom-fields-indexer-for-cheshire-cat-chatbot', wpca_get_tab_url( 'settings' ) );
+		$this->assertStringContainsString( '<a href="' . $preview_url . '">preview</a>', $this->render() );
+		$_GET['tab'] = 'preview';
+		$this->assertStringContainsString( '<a href="' . $settings_url . '">settings</a>', $this->render() );
+	}
+
+	/**
+	 * Each enabled post type links the preview of its latest published post; the others do not.
+	 */
+	public function test_enabled_post_type_links_the_preview_of_its_latest_post(): void {
+		self::factory()->post->create( array( 'post_type' => self::POST_TYPE, 'post_date' => '2026-01-01 10:00:00' ) );
+		$latest = self::factory()->post->create( array( 'post_type' => self::POST_TYPE, 'post_date' => '2026-06-01 10:00:00' ) );
+		self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$this->select_fields( array( 'field_wpca_body' ) );
+
+		$html = $this->render();
+		$url  = esc_url( add_query_arg( 'wpca_preview', $latest, wpca_get_tab_url( 'preview' ) ) );
+
+		$this->assertSame( 1, substr_count( $html, 'class="wpca-preview-link"' ), 'Only the enabled post type has the link.' );
+		$this->assertStringContainsString( '<a href="' . $url . '" class="wpca-preview-link">', $html );
+	}
+
+	/**
+	 * An enabled post type without published posts has no link.
+	 */
+	public function test_enabled_post_type_without_posts_has_no_preview_link(): void {
+		self::factory()->post->create( array( 'post_type' => self::POST_TYPE, 'post_status' => 'draft' ) );
+		$this->select_fields( array( 'field_wpca_body' ) );
+
+		$this->assertStringNotContainsString( 'wpca-preview-link', $this->render() );
 	}
 }
