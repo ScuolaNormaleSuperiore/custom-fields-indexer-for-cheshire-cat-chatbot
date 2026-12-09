@@ -78,6 +78,7 @@ La pagina è in **Impostazioni → Custom Fields Indexer for Cheshire Cat Chatbo
 - **Campi aggiunti in seguito** al tema o ai gruppi ACF: compaiono non spuntati e non entrano finché non si spuntano e si salva.
 - **Rinominare un campo** non rompe la scelta, perché si salvano le chiavi ACF (`field_…`), non i nomi. Le chiavi di campi eliminati si tolgono da sole al salvataggio successivo.
 - **Togliere la spunta a tutti i campi** di un tipo equivale a disabilitarlo.
+- **Se ACF non è attivo**, salvare non modifica la scelta dei campi, perché il plugin non può verificarli.
 - **Dopo ogni modifica** alle impostazioni o ai campi ACF del tema, va rilanciata la sincronizzazione massiva di Cheshire Cat Chatbot per i tipi interessati: i documenti già nel Cat si aggiornano solo così, o con un nuovo salvataggio del post. Dopo il salvataggio la pagina lo ricorda, con un link a Cheshire Cat Chatbot.
 
 ### Riservatezza

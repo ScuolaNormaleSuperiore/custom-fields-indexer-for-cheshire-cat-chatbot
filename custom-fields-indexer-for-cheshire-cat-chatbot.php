@@ -29,8 +29,10 @@ require_once WPCA_PLUGIN_DIR . 'includes/text.php';
 require_once WPCA_PLUGIN_DIR . 'includes/handlers.php';
 require_once WPCA_PLUGIN_DIR . 'includes/fields.php';
 require_once WPCA_PLUGIN_DIR . 'includes/document.php';
+require_once WPCA_PLUGIN_DIR . 'includes/settings.php';
 
 add_filter( 'cheshirecat_declarative_memory_data', 'wpca_filter_declarative_memory_data', 10, 2 );
+add_action( 'init', 'wpca_register_settings' );
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once WPCA_PLUGIN_DIR . 'includes/cli.php';

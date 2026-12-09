@@ -150,6 +150,10 @@ Una sola funzione costruisce il testo aggiunto, usata sia dal filtro sia dall'an
 
 - Struttura: `[ 'tipo' => [ 'field_…', … ] ]`, con le chiavi scelte. Un tipo è abilitato se è presente.
 - Validazione al salvataggio: solo tipi indicizzati dal plugin originale, solo chiavi esistenti per quel tipo e di un tipo supportato. Le chiavi non più esistenti si tolgono senza avvisi. Un tipo senza chiavi si toglie.
+- Realizzazione (sotto-passo 4.3, 9 dicembre 2026), in `includes/settings.php`:
+  - l'opzione è registrata con `register_setting` sull'hook `init`, non solo nell'amministrazione, così il `sanitize_callback` valida ogni salvataggio, anche da WP-CLI o da codice;
+  - `wpca_validate_fields()` accetta solo la forma salvata, `[ 'tipo' => [ 'field_…', … ] ]`. Le chiavi seguono l'ordine dei campi ACF e i duplicati si tolgono. La traduzione dal modulo della pagina, con la casella «abilita» del tipo, si fa al sotto-passo 4.5;
+  - **senza ACF attivo la validazione non è possibile, quindi si conserva il valore salvato**: altrimenti un salvataggio con ACF disattivato cancellerebbe tutta la configurazione.
 - Un campo nuovo non si distingue da uno escluso apposta, perché si salvano solo le chiavi scelte: per questo resta fuori finché non si spunta, senza un'etichetta «nuovo». Salvare anche i campi già visti non vale la complessità.
 
 ### Errori nel filtro
@@ -278,7 +282,7 @@ Decisioni nel § 5, *Interfaccia e test di integrazione: decisioni*. Ogni sotto-
 | --- | --- | --- | --- |
 | 4.1 | **Decisioni** su interfaccia, avvisi e test di integrazione | Scritte nel § 5 e nel README | ✅ 9 dic. 2026 |
 | 4.2 | **Test di integrazione:** ambiente `wp-env` con ACF gratuito a versione fissa, suite `integration`, script Composer e comando nel README | Test di scoperta dei campi, lettura dei valori, filtro, anteprima e gruppo con condizioni miste superati | ✅ 9 dic. 2026 |
-| 4.3 | **Validazione di `wpca_fields`** (`sanitize_callback`) | Test di unità e di integrazione superati | ⬜ |
+| 4.3 | **Validazione di `wpca_fields`** (`sanitize_callback`) | Test di unità e di integrazione superati | ✅ 9 dic. 2026 |
 | 4.4 | **Controllo della patch e raccolta degli avvisi** | Test di unità delle quattro combinazioni e di Cheshire Cat Chatbot non attivo superati | ⬜ |
 | 4.5 | **Pagina delle impostazioni:** tipi, campi, salvataggio, promemoria della sincronizzazione, link nell'elenco dei plugin | Salvataggio corretto nel sito locale, test superati | ⬜ |
 | 4.6 | **Avvisi** nella pagina e nell'amministrazione; pulsante «Cancella» dell'ultimo errore | Ogni avviso del README provocato e visto nel sito locale | ⬜ |
