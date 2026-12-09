@@ -296,7 +296,7 @@ Il piano del progetto, in ordine. Stato: ✅ fatto, 🔄 in corso, ⬜ da fare. 
 
 **Prima del pilota in produzione (passo 5):** il pilota parte solo su indicazione dell'utente. Prima della misura della qualità delle risposte (criterio 5), confermare il modello LLM usato nel confronto.
 
-**Dopo il passo 4, versione 0.1.1** (9 dicembre 2026): revisione del codice con correzioni su conversione HTML, validazione degli input, coerenza fra anteprima e filtro e motivo dei campi saltati, elencate in `CHANGELOG.md`. 🔄 Resta da chiudere l'issue sull'errore di estrazione che interrompe l'anteprima; poi commit, tag `0.1.1` e `composer build:zip`, da usare per il pilota.
+**Dopo il passo 4, versione 0.1.1** ✅ 9 dic. 2026: revisione del codice con correzioni su conversione HTML, validazione degli input, errori di estrazione nell'anteprima, coerenza fra anteprima e filtro e motivo dei campi saltati, elencate in `CHANGELOG.md`. Tutte le issue della revisione sono chiuse; `composer lint`, `composer phpstan`, test di unità e di integrazione superati. Restano, a cura dell'utente, il tag `0.1.1` e lo zip con `composer build:zip`, da usare per il pilota.
 
 | # | Passo | Dove | Criterio di fine | Stato |
 | --- | --- | --- | --- | --- |
