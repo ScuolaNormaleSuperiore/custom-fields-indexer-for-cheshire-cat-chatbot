@@ -60,3 +60,7 @@ wp-config.php
 # Ripresa e strumenti locali degli agenti AI (percorsi e dati del sito locale)
 /AGENTS/RIPRESA.md
 /AGENTS/strumenti-locali/
+
+# Node e wp-env (test di integrazione)
+/node_modules/
+/.wp-env.override.json

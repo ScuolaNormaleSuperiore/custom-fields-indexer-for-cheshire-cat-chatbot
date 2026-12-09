@@ -2,7 +2,7 @@
 
 Specifica, decisioni e passi di Custom Fields Indexer for Cheshire Cat Chatbot, per chi sviluppa il plugin, persone o AI. Il comportamento visibile a chi usa il plugin è descritto nel [README](../README.md), che è il riferimento per: requisiti, patch, formato del documento, configurazione, tipi di campo supportati, conversione da HTML, anteprima, avvisi, limiti e ripristino. Questo file non lo ripete.
 
-Le decisioni sono state prese con l'utente tra il 2 e il 4 dicembre 2026. Per cambiarne una, aggiornare questo file o il README nello stesso intervento.
+Le decisioni sono state prese con l'utente tra il 2 e il 9 dicembre 2026. Per cambiarne una, aggiornare questo file o il README nello stesso intervento.
 
 ## 1. Identità
 
@@ -114,6 +114,34 @@ Prese il 4 dicembre 2026 al passo 2, sui campi pubblicati del sito ICT; le regol
 - **tabelle con la regola semplice**, intestazioni come una riga qualsiasi: nessun campo di testo pubblicato contiene tabelle;
 - **etichette ACF lasciate come sono**: nel tema sono scritte in inglese anche per le pagine italiane. Il loro effetto si valuta con i criteri 4 e 5 del § 7; se peggiorano, si decide allora fra etichette personalizzate nel plugin o tradotte nel tema.
 
+### Interfaccia e test di integrazione: decisioni
+
+Prese il 9 dicembre 2026, prima del passo 4. Il comportamento visibile all'amministratore è nel README (*Configurazione*, *Anteprima*, *Avvisi*); qui le ragioni e i dettagli per lo sviluppo.
+
+**Test di integrazione**
+- **WordPress di test con `wp-env`** (Docker e Node), non con `install-wp-tests.sh`: ambiente isolato e ripetibile, che non tocca il database del sito Local. Node diventa un prerequisito di sviluppo, solo per questi test.
+- **ACF gratuito con versione fissa** nella configurazione di `wp-env` (lo zip di WordPress.org), così i test girano davvero sulla versione gratuita e si accorgono dell'uso di funzioni di PRO, che gli stub di PHPStan non segnalano (§ 7).
+- **Realizzazione** (sotto-passo 4.2, 9 dicembre 2026):
+  - `@wordpress/env` fissato alla 12.2.0, PHP 7.4 come la versione minima, ACF 6.8.12 come il sito locale; WordPress è l'ultima versione;
+  - un solo ambiente, con `testsEnvironment: false`: `wp-env` 12 dichiara deprecato l'ambiente di test separato. I test girano nel container `cli`, che contiene la libreria di test; questa usa tabelle con il prefisso `wptests_` e non tocca il sito di sviluppo di `wp-env`;
+  - configurazione PHPUnit separata, `phpunit-integration.xml.dist`, invece di una seconda suite in `phpunit.xml.dist`: i due bootstrap sono incompatibili, perché i test di unità simulano le funzioni di WordPress con Brain Monkey;
+  - `yoast/phpunit-polyfills`, richiesto dalla libreria di test di WordPress, e `php-stubs/wordpress-tests-stubs` per PHPStan, che analizza anche i test di integrazione.
+
+**Pagina delle impostazioni**
+- **Posizione:** in Impostazioni, non nel menu di Cheshire Cat Chatbot; link «Impostazioni» nell'elenco dei plugin. Opzione registrata con la Settings API, che gestisce anche il nonce; validazione nel `sanitize_callback` (§ 5, *Opzione `wpca_fields`*).
+- **Tipi proposti quando Cheshire Cat Chatbot non ha tipi selezionati:** con `cheshire_plugin_declarative_memory_post_types` vuota il plugin originale indicizza tutti i tipi (`wpca_is_indexed_post_type`), quindi la pagina propone tutti i tipi pubblici con almeno un campo supportato. La validazione segue la stessa regola.
+- **Campi già spuntati senza JavaScript:** i campi sono sempre visibili sotto ogni tipo; per un tipo non ancora abilitato compaiono già spuntati, e al salvataggio si ignorano se la casella del tipo non è spuntata. Per un tipo abilitato si spuntano solo le chiavi salvate, così i campi nuovi restano fuori. Nessun asset JavaScript.
+- **Scelta del post per l'anteprima:** un tipo può avere centinaia di post (234 FAQ sul sito ICT), quindi un campo per l'ID più un menu con gli ultimi 20 post pubblicati per ogni tipo abilitato. Invio con GET e ricarica della pagina, senza AJAX. L'anteprima della pagina accetta solo post pubblicati di tipi abilitati; da WP-CLI resta possibile qualsiasi ID.
+- **Promemoria dopo il salvataggio:** un messaggio ricorda di rilanciare la sincronizzazione massiva, con un link alla pagina di Cheshire Cat Chatbot.
+- **Lingua:** stringhe in inglese, traducibili con il text domain del plugin. La traduzione italiana (`.po`/`.mo`) si fa al passo 6, con `readme.txt`; su WordPress.org le traduzioni arriveranno da translate.wordpress.org.
+
+**Avvisi**
+- **Cheshire Cat Chatbot non attivo** è un avviso a sé, non «filtro assente», che sarebbe fuorviante. Il controllo della patch (§ 5) si fa solo con il plugin attivo; il percorso del file si ricava da `CHESHIRE_CAT_PLUGIN_DIR`.
+- **Avviso anche fuori dalla pagina del plugin:** un aggiornamento di Cheshire Cat Chatbot cancella la patch, e nessuno se ne accorge se non apre la pagina: è il guasto silenzioso che il § 4 vuole evitare. Quando il filtro manca o la patch è a metà e almeno un tipo è abilitato, compare un avviso in tutta l'amministrazione, solo a chi ha `manage_options`, con il link alla pagina.
+- **Ultimo errore cancellabile:** un pulsante «Cancella» (nonce, `manage_options`) elimina `wpca_last_error`, così un errore già risolto non resta visibile per sempre.
+
+I sotto-passi del passo 4 sono nel § 8.
+
 ### Composizione del documento
 
 Una sola funzione costruisce il testo aggiunto, usata sia dal filtro sia dall'anteprima, così ciò che si vede è ciò che si invia. L'anteprima riproduce in più la pulizia di `post_content` del plugin originale, che non la espone come funzione: se l'autore la cambia, il criterio 1 del § 7 lo fa notare.
@@ -220,25 +248,42 @@ Prove in locale, con il criterio 2 dopo ognuna: caricamento che fallisce (Cat lo
   - validazione di `wpca_fields`, compreso il tipo senza chiavi;
   - controllo della patch: le quattro combinazioni;
   - errori: un gestore che lancia un `Error` lascia `$data` invariato e registra l'errore.
-- **Integrazione**, con `WP_UnitTestCase`, ACF attivo e gruppi registrati con `acf_add_local_field_group`: scoperta dei campi, lettura dei valori, filtro, anteprima. Un test registra cosa restituisce `acf_get_field_groups` per un gruppo con condizioni miste.
+- **Integrazione**, con `WP_UnitTestCase` in `wp-env` (§ 5, *Interfaccia e test di integrazione: decisioni*), ACF gratuito attivo e gruppi registrati con `acf_add_local_field_group`: scoperta dei campi, lettura dei valori, filtro, anteprima. Un test registra cosa restituisce `acf_get_field_groups` per un gruppo con condizioni miste: con ACF 6.8.12 i gruppi con il tipo di post in AND con un'altra regola sono esclusi, quelli con un ramo OR sul solo tipo di post sono inclusi (README, *Limiti noti*).
 - **Statici:** PHPCS con WordPress Coding Standards, PHPStan, e Plugin Check prima del rilascio.
 - **Livello di PHPStan:** 8, analisi come PHP 7.4 (decisione del 4 dicembre 2026). Il codice è nuovo, quindi conviene essere severi da subito, compresi i valori che possono essere `null`. I livelli 9 e 10 obbligherebbero a controllare a mano ogni valore `mixed`, come i valori non formattati di ACF. Gli stub di WordPress descrivono l'ultima versione, non la 5.8: l'uso di funzioni più recenti lo segnala in parte PHPCS, con `minimum_supported_wp_version`. `treatPhpDocTypesAsCertain` è spento: i tipi nei commenti di hook e ACF non sono garantiti a runtime, quindi i controlli su ciò che restituiscono i filtri restano.
 - **Stub di ACF per PHPStan:** `php-stubs/acf-pro-stubs`. Su Packagist non c'è un pacchetto mantenuto solo per ACF gratuito (`paulthewalton/acf-stubs` è abbandonato e rimanda a questo; verifica del 4 dicembre 2026). Gli stub comprendono anche le funzioni di PRO, quindi PHPStan non segnala il loro uso: se ne accorgono i test di integrazione, che girano su ACF gratuito.
 
 ## 8. Passi
 
-| # | Passo | Dove | Criterio di fine |
+Il piano del progetto, in ordine. Stato: ✅ fatto, 🔄 in corso, ⬜ da fare. Quando un passo o un sotto-passo è concluso e il suo criterio di fine è verificato, si segna ✅ con la data, nello stesso intervento.
+
+| # | Passo | Dove | Criterio di fine | Stato |
+| --- | --- | --- | --- | --- |
+| 0 | **Preparazione:** skill `wp-plugin-development` e `wp-plugin-directory-guidelines`; verifica del nome e dell'automazione della patch rispetto a WordPress.org; PHPUnit e PHPStan configurati accanto a PHPCS, già pronto; versione minima di ACF | Repository | Test vuoti che girano; punti del § 1 chiusi | ✅ 4 dic. 2026 |
+| 1 | **Prova del filtro e anteprima:** patch applicata a mano in locale; aggancio al filtro con un elenco di chiavi provvisorio; comando `preview` | Locale | Con il filtro registrato il testo inviato cambia, senza resta identico. L'anteprima di un servizio mostra i campi attesi | ✅ 4 dic. 2026 |
+| 2 | **Estrazione dei campi:** scoperta, gestori, campo `file`, conversione HTML | Locale | Casi fissi superati; anteprima corretta sui documenti di prova (§ 6). Decidere se servono le intestazioni delle tabelle o i rientri degli elenchi annidati; verificare la soglia di lunghezza e le etichette di una pagina inglese | ✅ 4 dic. 2026 |
+| 3 | **Verifica dell'indicizzazione** dei documenti di prova verso il Cat locale, con le prove del § 7 | Locale | Criteri 1 e 2; prove sui valori salvati superate; esiti della robustezza annotati | ✅ 4 dic. 2026 |
+| 4 | **Interfaccia e test di integrazione:** sotto-passi 4.1–4.8, sotto | Locale | Test di integrazione che girano e passano con un comando documentato nel README; interfaccia completa, nessun avviso PHP, opzione validata | 🔄 |
+| 5 | **Pilota:** plugin installato, patch applicata a mano, aggiornamenti automatici di Cheshire Cat Chatbot spenti, sincronizzazione dei soli documenti di prova | Produzione | Nessun avviso sul filtro; criteri 1 e 2 su quei documenti | ⬜ |
+| 6 | **Sincronizzazione completa e misura:** tutti i servizi e gli allegati, criteri 1–5; README, `readme.txt`, traduzione italiana e file della patch completi | Produzione | Tutti i criteri soddisfatti. **Fine del progetto** | ⬜ |
+| 7 | *Facoltativo:* automazione della patch (§ 9), solo se la misura conferma il beneficio | Locale, poi produzione | Prove del § 9 superate | ⬜ |
+| 8 | *Facoltativo:* proposta all'autore (§ 10) | GitHub | Risposta dell'autore | ⬜ |
+| 9 | *Facoltativo:* migrazione alla versione dell'autore (§ 10) | Produzione | Testo identico nell'anteprima, plugin separato disattivato, copertura invariata | ⬜ |
+
+### Sotto-passi del passo 4
+
+Decisioni nel § 5, *Interfaccia e test di integrazione: decisioni*. Ogni sotto-passo dal 4.2 in poi si chiude con i suoi test e con `composer lint`, `composer test:unit` e `composer phpstan` superati.
+
+| # | Sotto-passo | Criterio di fine | Stato |
 | --- | --- | --- | --- |
-| 0c | **Preparazione:** skill `wp-plugin-development` e `wp-plugin-directory-guidelines`; verifica del nome e dell'automazione della patch rispetto a WordPress.org; PHPUnit e PHPStan configurati accanto a PHPCS, già pronto; versione minima di ACF | Repository | Test vuoti che girano; punti del § 1 chiusi |
-| 1 | **Prova del filtro e anteprima:** patch applicata a mano in locale; aggancio al filtro con un elenco di chiavi provvisorio; comando `preview` | Locale | Con il filtro registrato il testo inviato cambia, senza resta identico. L'anteprima di un servizio mostra i campi attesi |
-| 2 | **Estrazione dei campi:** scoperta, gestori, campo `file`, conversione HTML | Locale | Casi fissi superati; anteprima corretta sui documenti di prova (§ 6). Decidere se servono le intestazioni delle tabelle o i rientri degli elenchi annidati; verificare la soglia di lunghezza e le etichette di una pagina inglese |
-| 3 | **Verifica dell'indicizzazione** dei documenti di prova verso il Cat locale, con le prove del § 7 | Locale | Criteri 1 e 2; prove sui valori salvati superate; esiti della robustezza annotati |
-| 4 | **Interfaccia:** tipi, campi, avvisi, anteprima | Locale | Interfaccia completa, nessun avviso PHP, opzione validata |
-| 5 | **Pilota:** plugin installato, patch applicata a mano, aggiornamenti automatici di Cheshire Cat Chatbot spenti, sincronizzazione dei soli documenti di prova | Produzione | Nessun avviso sul filtro; criteri 1 e 2 su quei documenti |
-| 6 | **Sincronizzazione completa e misura:** tutti i servizi e gli allegati, criteri 1–5; README, `readme.txt` e file della patch completi | Produzione | Tutti i criteri soddisfatti. **Fine del progetto** |
-| 7 | *Facoltativo:* automazione della patch (§ 9), solo se la misura conferma il beneficio | Locale, poi produzione | Prove del § 9 superate |
-| 8 | *Facoltativo:* proposta all'autore (§ 10) | GitHub | Risposta dell'autore |
-| 9 | *Facoltativo:* migrazione alla versione dell'autore (§ 10) | Produzione | Testo identico nell'anteprima, plugin separato disattivato, copertura invariata |
+| 4.1 | **Decisioni** su interfaccia, avvisi e test di integrazione | Scritte nel § 5 e nel README | ✅ 9 dic. 2026 |
+| 4.2 | **Test di integrazione:** ambiente `wp-env` con ACF gratuito a versione fissa, suite `integration`, script Composer e comando nel README | Test di scoperta dei campi, lettura dei valori, filtro, anteprima e gruppo con condizioni miste superati | ✅ 9 dic. 2026 |
+| 4.3 | **Validazione di `wpca_fields`** (`sanitize_callback`) | Test di unità e di integrazione superati | ⬜ |
+| 4.4 | **Controllo della patch e raccolta degli avvisi** | Test di unità delle quattro combinazioni e di Cheshire Cat Chatbot non attivo superati | ⬜ |
+| 4.5 | **Pagina delle impostazioni:** tipi, campi, salvataggio, promemoria della sincronizzazione, link nell'elenco dei plugin | Salvataggio corretto nel sito locale, test superati | ⬜ |
+| 4.6 | **Avvisi** nella pagina e nell'amministrazione; pulsante «Cancella» dell'ultimo errore | Ogni avviso del README provocato e visto nel sito locale | ⬜ |
+| 4.7 | **Anteprima nella pagina** | Anteprima della pagina uguale a quella di WP-CLI sui documenti di prova | ⬜ |
+| 4.8 | **Collaudo del passo 4** nel sito locale | Nessun avviso PHP, opzione validata, criterio di fine del passo 4 verificato | ⬜ |
 
 ## 9. Automazione della patch (facoltativa, dopo la misura)
 

@@ -150,6 +150,7 @@ Usare ulteriori skill WordPress quando il lavoro lo richiede. Se una skill neces
 - Eseguire PHPCS con WordPress Coding Standards, PHPStan e Plugin Check prima del rilascio.
 - Riportare i controlli realmente eseguiti, i risultati e i limiti. Non dichiarare superata una verifica mai effettuata.
 - Correggere i problemi rilevati e ripetere i controlli pertinenti prima di dichiarare completato il lavoro.
+- Tenere aggiornata la colonna «Stato» del piano in `PROJECT.md` (§ 8): segnare ✅ con la data un passo o un sotto-passo solo quando il suo criterio di fine è verificato, nello stesso intervento; segnare 🔄 quello avviato.
 
 ## 14. Collaudo locale prima della produzione
 

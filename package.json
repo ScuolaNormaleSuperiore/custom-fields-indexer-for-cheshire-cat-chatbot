@@ -1,0 +1,14 @@
+{
+	"name": "custom-fields-indexer-for-cheshire-cat-chatbot",
+	"private": true,
+	"description": "Development tools: WordPress environment for the integration tests.",
+	"license": "GPL-3.0-or-later",
+	"scripts": {
+		"env:start": "wp-env start",
+		"env:stop": "wp-env stop",
+		"test:integration": "wp-env run cli --env-cwd=wp-content/plugins/custom-fields-indexer-for-cheshire-cat-chatbot vendor/bin/phpunit -c phpunit-integration.xml.dist"
+	},
+	"devDependencies": {
+		"@wordpress/env": "12.2.0"
+	}
+}

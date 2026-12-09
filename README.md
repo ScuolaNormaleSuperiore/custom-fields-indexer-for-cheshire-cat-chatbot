@@ -73,12 +73,12 @@ Funzionalità:
 
 La pagina è in **Impostazioni → Custom Fields Indexer for Cheshire Cat Chatbot** ed è riservata agli amministratori (`manage_options`).
 
-- **Tipi di post:** sono proposti solo i tipi già indicizzati da Cheshire Cat Chatbot che hanno almeno un campo ACF supportato. All'inizio nessun tipo è abilitato.
-- **Campi:** sotto ogni tipo abilitato, una casella per ogni campo supportato, con etichetta e nome. Quando si abilita un tipo, tutti i suoi campi sono già spuntati: basta togliere quelli che non servono.
+- **Tipi di post:** sono proposti solo i tipi già indicizzati da Cheshire Cat Chatbot che hanno almeno un campo ACF supportato. Se in Cheshire Cat Chatbot non è selezionato nessun tipo, quel plugin li indicizza tutti, e sono proposti tutti i tipi pubblici con almeno un campo supportato. All'inizio nessun tipo è abilitato.
+- **Campi:** sotto ogni tipo, una casella per ogni campo supportato, con etichetta, nome e tipo. Per un tipo non ancora abilitato tutti i campi sono già spuntati: basta abilitare il tipo e togliere quelli che non servono. I campi di un tipo non abilitato non si salvano.
 - **Campi aggiunti in seguito** al tema o ai gruppi ACF: compaiono non spuntati e non entrano finché non si spuntano e si salva.
 - **Rinominare un campo** non rompe la scelta, perché si salvano le chiavi ACF (`field_…`), non i nomi. Le chiavi di campi eliminati si tolgono da sole al salvataggio successivo.
 - **Togliere la spunta a tutti i campi** di un tipo equivale a disabilitarlo.
-- **Dopo ogni modifica** alle impostazioni o ai campi ACF del tema, va rilanciata la sincronizzazione massiva di Cheshire Cat Chatbot per i tipi interessati: i documenti già nel Cat si aggiornano solo così, o con un nuovo salvataggio del post.
+- **Dopo ogni modifica** alle impostazioni o ai campi ACF del tema, va rilanciata la sincronizzazione massiva di Cheshire Cat Chatbot per i tipi interessati: i documenti già nel Cat si aggiornano solo così, o con un nuovo salvataggio del post. Dopo il salvataggio la pagina lo ricorda, con un link a Cheshire Cat Chatbot.
 
 ### Riservatezza
 
@@ -143,21 +143,26 @@ Per iniziare:
 
 Mostra, per un post, il documento che verrebbe inviato al Cat, **senza inviare niente**: testo completo, campi inclusi (chiave, etichetta, tipo, lunghezza), campi saltati con il motivo e lunghezza totale. Sopra una soglia di lunghezza compare un avviso, perché il documento diventa un solo vettore e i modelli di embedding hanno un limite di token. Il testo non viene mai troncato.
 
-- Nella pagina del plugin, scegliendo un post pubblicato di un tipo abilitato.
+- Nella pagina del plugin, per un post pubblicato di un tipo abilitato: scegliendolo fra gli ultimi 20 di ogni tipo o indicandone l'ID.
 - Da terminale: `wp custom-fields-indexer preview <post_id>`. Accetta qualsiasi ID, ma segnala se il post non verrebbe indicizzato.
 
 L'anteprima usa lo stesso codice dell'indicizzazione. La pulizia di `post_content` invece riproduce quella di Cheshire Cat Chatbot 2.0.3: se una versione futura la cambia, anteprima e documento inviato possono differire.
 
 ## Avvisi nella pagina del plugin
 
+- Cheshire Cat Chatbot non attivo.
 - Filtro assente, patch applicata a metà, o file di Cheshire Cat Chatbot non leggibile.
 - ACF non attivo.
-- Errore durante l'ultima indicizzazione, con data, post e messaggio.
+- Errore durante l'ultima indicizzazione, con data, post e messaggio. Il pulsante «Cancella» lo toglie, quando è risolto.
 - Un tipo abilitato che Cheshire Cat Chatbot non indicizza più, o che non ha più campi supportati.
+
+Se il filtro manca o la patch è applicata a metà e almeno un tipo è abilitato, l'avviso compare anche nel resto dell'amministrazione, agli amministratori, con il link alla pagina del plugin: succede tipicamente dopo un aggiornamento di Cheshire Cat Chatbot.
 
 ## Limiti noti
 
-- Sono trovati con certezza solo i gruppi ACF con regole di posizione sul **tipo di post**. Gruppi legati a un modello di pagina, a una categoria o a un singolo post possono non comparire. Per un gruppo con condizioni miste vale ciò che ACF restituisce per il tipo di post; nei post a cui non si applica, i suoi campi sono vuoti e vengono saltati.
+- Sono trovati solo i gruppi ACF che si applicano al **tipo di post** nel suo insieme. Comportamento verificato con ACF 6.8.12 dai test di integrazione:
+  - un gruppo legato solo a un modello di pagina, o al tipo di post **e** a un'altra condizione (modello di pagina, categoria, singolo post), non compare: i suoi campi non si possono scegliere e non vengono indicizzati;
+  - un gruppo con più regole alternative (**o**) compare se una di esse è il solo tipo di post; nei post a cui non si applica, i suoi campi sono vuoti e vengono saltati.
 - Il campo contenitore `group` non è supportato.
 - ACF PRO e i suoi tipi di campo (`repeater`, `flexible_content`, `clone`, `gallery`) non sono gestiti.
 - Il contenuto dei file allegati, per esempio il testo dei PDF, non viene indicizzato.
@@ -223,7 +228,30 @@ composer phpstan
 - `test:unit` esegue i test di unità con PHPUnit 9.6 e Brain Monkey, senza WordPress
   (`phpunit.xml.dist`, cartella `tests/Unit`).
 - `phpstan` analizza il codice del plugin e i test al livello 8, come PHP 7.4,
-  con gli stub di WordPress, ACF e WP-CLI (`phpstan.neon.dist`).
+  con gli stub di WordPress, ACF, WP-CLI e della libreria di test di WordPress (`phpstan.neon.dist`).
+
+### Test di integrazione
+
+Girano su un WordPress vero con ACF gratuito 6.8.12 e PHP 7.4, in Docker con
+[`wp-env`](https://www.npmjs.com/package/@wordpress/env) (`.wp-env.json`).
+Richiedono Docker e Node 22.13 o successivo, oltre a `composer install`.
+
+```sh
+npm install          # una volta: installa wp-env
+npm run env:start    # avvia l'ambiente (il primo avvio scarica immagini, WordPress e ACF)
+composer test:integration
+npm run env:stop     # ferma l'ambiente
+```
+
+- `test:integration` esegue PHPUnit nel container `cli` di `wp-env`
+  (`phpunit-integration.xml.dist`, cartella `tests/Integration`). La libreria di test
+  di WordPress usa tabelle con il prefisso `wptests_` e le ricrea a ogni esecuzione.
+- I test registrano nel codice un tipo di post e alcuni gruppi ACF, e verificano
+  scoperta dei campi, lettura dei valori salvati, filtro, anteprima e gruppi con condizioni miste.
+- `composer test:all` esegue i test di unità e poi quelli di integrazione; si ferma al primo
+  gruppo che fallisce. Richiede anch'esso l'ambiente `wp-env` avviato.
+- Il sito di sviluppo di `wp-env` risponde su `http://localhost:8888`
+  (utente `admin`, password `password`).
 
 ### Hook Git
 
