@@ -66,3 +66,6 @@ wp-config.php
 # Node e wp-env (test di integrazione)
 /node_modules/
 /.wp-env.override.json
+
+# Link to the private development folder (local tools, issues). No trailing slash: it is a symbolic link.
+/DEV
