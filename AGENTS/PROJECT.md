@@ -143,7 +143,7 @@ Prese il 9 dicembre 2026, prima del passo 4. Il comportamento visibile all'ammin
   Senza JavaScript la pagina resta funzionante come prima: il server stampa i campi di un tipo non abilitato già spuntati, e al salvataggio si ignorano se la casella del tipo non è spuntata. Per un tipo abilitato si spuntano solo le chiavi salvate, così i campi nuovi restano fuori.
 - **Scelta del post per l'anteprima:** un tipo può avere centinaia di post (234 FAQ sul sito ICT), quindi un campo per l'ID più un menu con gli ultimi 20 post pubblicati per ogni tipo abilitato. Invio con GET e ricarica della pagina, senza AJAX. L'anteprima della pagina accetta solo post pubblicati di tipi abilitati; da WP-CLI resta possibile qualsiasi ID.
 - **Schede Settings e Preview** (decisione del 9 dicembre 2026, dopo il passo 4, per separare meglio le due parti): schede native `nav-tab-wrapper`, scelte con il parametro `tab` dell'indirizzo (`tab=preview`; qualsiasi altro valore mostra Settings), senza JavaScript. Avvisi e promemoria della sincronizzazione restano sopra le schede; il modulo dell'anteprima porta `tab=preview` per restare sulla sua scheda; le due schede si collegano a vicenda con un link nel testo, e la Preview ricorda che usa le impostazioni salvate. Ogni tipo abilitato (secondo le impostazioni salvate) con almeno un post pubblicato ha nella scheda Settings un link «Preview» all'anteprima del suo post pubblicato più recente (`wpca_get_latest_post_id()`). In `includes/admin.php`: `wpca_get_current_tab()`, `wpca_get_tab_url()`, `wpca_render_tabs()`, `wpca_render_settings_form()`.
-- **Realizzazione dell'anteprima** (sotto-passo 4.7, 9 dicembre 2026), in `includes/admin.php`: sezione «Preview» sotto il modulo, con un modulo GET separato (parametri `wpca_preview` dal menu e `wpca_preview_id`, che prevale). `wpca_get_preview_post()` accetta solo post pubblicati di tipi abilitati e ammessi; il documento va in una `textarea` in sola lettura, che conserva gli a capo e passa da `esc_textarea`. Collaudo: sui 10 documenti di prova l'anteprima della pagina, scaricata via HTTP, coincide con quella di WP-CLI.
+- **Realizzazione dell'anteprima** (sotto-passo 4.7, 9 dicembre 2026), in `includes/admin.php`: inizialmente una sezione «Preview» sotto il modulo delle impostazioni, poi spostata nella scheda Preview con il sotto-passo 4.9. Usa un modulo GET separato (parametri `wpca_preview` dal menu e `wpca_preview_id`, che prevale). `wpca_get_preview_post()` accetta solo post pubblicati di tipi abilitati e ammessi; il documento va in una `textarea` in sola lettura, che conserva gli a capo e passa da `esc_textarea`. Collaudo: sui 10 documenti di prova l'anteprima della pagina, scaricata via HTTP, coincide con quella di WP-CLI.
 - **Collaudo del passo 4** (sotto-passo 4.8, 9 dicembre 2026), nel sito locale con la configurazione di 8 tipi scelta dall'utente: `composer test:all`, `composer lint` e `composer phpstan` superati; `wpca_fields` salvato già valido (`wpca_validate_fields()` lo restituisce invariato), patch «ok», nessun avviso; documenti di prova sincronizzati con il Cat locale, criteri 1 e 2 superati su tutti e 10; pagina del plugin (con anteprima, ID inesistente e promemoria), pagina di sincronizzazione di Cheshire Cat Chatbot, elenco dei plugin, bacheca ed editor aperti via HTTP senza avvisi PHP, né nella pagina né nel `debug.log`.
 - **Promemoria dopo il salvataggio:** un messaggio ricorda di rilanciare la sincronizzazione massiva, con un link alla pagina di Cheshire Cat Chatbot.
 - **Realizzazione** (sotto-passo 4.5, 9 dicembre 2026), in `includes/admin.php`:
@@ -193,7 +193,7 @@ Costante `WPCA_LENGTH_WARNING`: 20000 caratteri. Verifica del passo 2, 4 dicembr
 
 ### Rilascio
 
-Uno zip caricato dal pannello di WordPress, costruito da un tag Git con uno script nel repository. Esclusi, tramite `.distignore` o `export-ignore` in `.gitattributes`: test, `vendor/` di sviluppo, configurazioni degli strumenti, `AGENTS/`, `AGENTS.md`, `CLAUDE.md`, `.githooks/`.
+Uno zip caricato dal pannello di WordPress, costruito con `composer build:zip` (`bin/build-zip.php`) dal commit `HEAD`; per un rilascio si usa il commit del relativo tag. Comando, controlli e percorso del pacchetto sono descritti nel README, «Installazione». Le esclusioni dal pacchetto sono definite con `export-ignore` in `.gitattributes`; le dipendenze di sviluppo non tracciate da Git non entrano nell'archivio.
 
 ## 6. Esempio di riferimento: il sito ICT
 
@@ -212,7 +212,7 @@ Campi che entrerebbero per i tipi indicizzati, letti dal codice del tema il 2 di
 - Tutte le regole di posizione del tema sono sul tipo di post, quindi il limite del README non pesa; il tema non usa campi contenitore nei post.
 - **Priorità:** servizi e allegati. Per gli allegati l'utente aggiunge `dis-attachment` ai tipi indicizzati di Cheshire Cat Chatbot; entrano descrizione e URL del file, non il testo dei PDF.
 - **Prompt:** il prompt del Cat chiede di non indicare link, perché le fonti le mostra il widget. L'URL del file aiuta il recupero, ma il modello non lo riporterà, salvo cambiare il prompt: da decidere dopo la misura.
-- **Documenti di prova:** i servizi VPN, Google Drive e FirmoSemplice, e un allegato.
+- **Documenti di prova:** dieci post: i servizi VPN, Google Drive e FirmoSemplice, ciascuno in italiano e in inglese, una FAQ, un evento, un progetto e un allegato.
 
 ## 7. Verifica
 
@@ -253,7 +253,7 @@ Prove in locale, con il criterio 2 dopo ognuna: caricamento che fallisce (Cat lo
 
 4 dicembre 2026, sito locale e Cat locale (`text-embedding-ada-002`). Documenti di prova: i servizi VPN, Google Drive e FirmoSemplice in italiano e in inglese, una FAQ, un evento, un progetto e un allegato. La memoria è stata letta dall'API del Cat (`/memory/collections/declarative/points`).
 
-- **Criteri 1 e 2:** superati per tutti e 10 i documenti, dopo ogni prova: un solo documento per post, uguale all'anteprima a testo normalizzato.
+- **Criteri 1 e 2:** superati per tutti e 10 i documenti dopo la sincronizzazione iniziale e le prove sui valori salvati: un solo documento per post, uguale all'anteprima a testo normalizzato. Nelle prove di robustezza i guasti causano temporaneamente documenti mancanti; la risincronizzazione li ripristina, come descritto sotto.
 - **Prove sui valori salvati:** tutte superate.
   - Solo `post_content`, soli campi ACF, campo svuotato: il documento si aggiorna; campo ed etichetta spariscono.
   - Allegato non più esistente: il campo si salta, senza errori.
@@ -287,6 +287,8 @@ Prove in locale, con il criterio 2 dopo ognuna: caricamento che fallisce (Cat lo
 
 Il piano del progetto, in ordine. Stato: ✅ fatto, 🔄 in corso, ⬜ da fare. Quando un passo o un sotto-passo è concluso e il suo criterio di fine è verificato, si segna ✅ con la data, nello stesso intervento.
 
+**Prima del pilota in produzione (passo 5):** concordare con l'utente la gestione del rischio della chiave del Cat registrata nei log da Cheshire Cat Chatbot 2.0.3. Il pilota parte solo su indicazione dell'utente. Prima della misura della qualità delle risposte (criterio 5), confermare anche il modello LLM usato nel confronto.
+
 | # | Passo | Dove | Criterio di fine | Stato |
 | --- | --- | --- | --- | --- |
 | 0 | **Preparazione:** skill `wp-plugin-development` e `wp-plugin-directory-guidelines`; verifica del nome e dell'automazione della patch rispetto a WordPress.org; PHPUnit e PHPStan configurati accanto a PHPCS, già pronto; versione minima di ACF | Repository | Test vuoti che girano; punti del § 1 chiusi | ✅ 4 dic. 2026 |
@@ -311,7 +313,7 @@ Decisioni nel § 5, *Interfaccia e test di integrazione: decisioni*. Ogni sotto-
 | 4.3 | **Validazione di `wpca_fields`** (`sanitize_callback`) | Test di unità e di integrazione superati | ✅ 9 dic. 2026 |
 | 4.4 | **Controllo della patch e raccolta degli avvisi** | Test di unità delle quattro combinazioni e di Cheshire Cat Chatbot non attivo superati | ✅ 9 dic. 2026 |
 | 4.5 | **Pagina delle impostazioni:** tipi, campi, salvataggio, promemoria della sincronizzazione, link nell'elenco dei plugin | Salvataggio corretto nel sito locale, test superati | ✅ 9 dic. 2026 |
-| 4.6 | **Avvisi** nella pagina e nell'amministrazione; pulsante «Cancella» dell'ultimo errore | Ogni avviso del README provocato e visto nel sito locale | ✅ 9 dic. 2026 |
+| 4.6 | **Avvisi** nella pagina e nell'amministrazione; pulsante «Cancella» dell'ultimo errore | Avvisi verificati nel sito locale secondo il resoconto del § 5; «impossibile verificare la patch» coperto dai test di unità | ✅ 9 dic. 2026 |
 | 4.7 | **Anteprima nella pagina** | Anteprima della pagina uguale a quella di WP-CLI sui documenti di prova | ✅ 9 dic. 2026 |
 | 4.8 | **Collaudo del passo 4** nel sito locale | Nessun avviso PHP, opzione validata, criterio di fine del passo 4 verificato | ✅ 9 dic. 2026 |
 | 4.9 | **Rifinitura dell'interfaccia**, chiesta dall'utente dopo il collaudo: voce del menu «Cheshire ACF Indexer», schede Settings e Preview, link «Preview» per ogni tipo abilitato | Test di integrazione superati; schede e link verificati nel sito locale senza avvisi PHP | ✅ 9 dic. 2026 |

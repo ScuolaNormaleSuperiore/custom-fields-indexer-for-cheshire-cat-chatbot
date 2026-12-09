@@ -50,6 +50,9 @@ wp-config.php
 # Composer dependencies
 /vendor/
 
+# Zip built by composer build:zip
+/dist/
+
 # Issue locali degli agenti AI
 /AGENTS/ISSUES_TODO.md
 /AGENTS/ISSUES_RESOLVED.md

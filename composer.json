@@ -30,7 +30,8 @@
 		"test:all": [
 			"@test:unit",
 			"@test:integration"
-		]
+		],
+		"build:zip": "@php bin/build-zip.php"
 	},
 	"config": {
 		"allow-plugins": {
@@ -44,6 +45,7 @@
 	"scripts-descriptions": {
 		"test:unit": "Unit tests, without WordPress (Brain Monkey).",
 		"test:integration": "Integration tests in wp-env: requires Docker and a running environment (npm run env:start).",
-		"test:all": "Unit tests, then integration tests."
+		"test:all": "Unit tests, then integration tests.",
+		"build:zip": "Zip to install the plugin, in dist/, from the committed code only."
 	}
 }

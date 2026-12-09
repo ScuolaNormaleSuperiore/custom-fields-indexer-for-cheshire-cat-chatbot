@@ -10,6 +10,7 @@
 /.wp-env.json export-ignore
 /AGENTS export-ignore
 /AGENTS.md export-ignore
+/bin export-ignore
 /CLAUDE.md export-ignore
 /composer.json export-ignore
 /composer.lock export-ignore

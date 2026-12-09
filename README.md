@@ -17,7 +17,7 @@ Cheshire Cat Chatbot indicizza solo il contenuto principale dei post (`post_cont
 
 ### Il filtro richiesto in Cheshire Cat Chatbot
 
-Cheshire Cat Chatbot, fino alla 2.0.3, non offre un filtro sul documento che invia al Cat. Serve una modifica di due righe, che è stata proposta all'autore. Finché non è inclusa in una versione ufficiale, va applicata a mano:
+Cheshire Cat Chatbot, fino alla 2.0.3, non offre un filtro sul documento che invia al Cat. Serve una modifica di due righe. Finché non è inclusa in una versione ufficiale, va applicata a mano:
 
 1. in `inc/declarative-memory.php`, nella funzione `cheshirecat_upload_to_declarative_memory`, subito prima della riga `$response = $client->createMemoryPoint('declarative', $data);`:
 
@@ -47,13 +47,13 @@ Da sapere:
 
 ## Installazione
 
-1. Crea il pacchetto dal repository, alla versione da installare:
+1. Crea il pacchetto dal repository, con `HEAD` sul commit da installare (per un rilascio, sul relativo tag):
 
    ```sh
-   git archive --prefix=custom-fields-indexer-for-cheshire-cat-chatbot/ -o custom-fields-indexer-for-cheshire-cat-chatbot.zip HEAD
+   composer build:zip
    ```
 
-   Lo zip contiene solo il codice del plugin, il README, la licenza e il file della patch: test, configurazioni di sviluppo e documenti per gli agenti sono esclusi (`export-ignore` in `.gitattributes`).
+   Crea `dist/custom-fields-indexer-for-cheshire-cat-chatbot-<versione>.zip` con `git archive`, quindi solo dal codice committato: se ci sono modifiche non committate a file tracciati si ferma, come se la versione nell'intestazione del plugin e in `WPCA_VERSION` non coincidono. Lo zip contiene solo il codice del plugin, il README, la licenza e il file della patch: test, configurazioni di sviluppo, script e documenti per gli agenti sono esclusi (`export-ignore` in `.gitattributes`), e lo script verifica che non ci siano.
 2. Caricalo da **Plugin → Aggiungi nuovo → Carica plugin**, oppure estrailo in `wp-content/plugins/`.
 3. Applica la patch a Cheshire Cat Chatbot (vedi «Il filtro richiesto in Cheshire Cat Chatbot») e attiva il plugin.
 4. Scegli tipi e campi nella pagina del plugin, poi rilancia la sincronizzazione massiva di Cheshire Cat Chatbot.
@@ -227,7 +227,6 @@ composer lint
 ```
 
 È disponibile anche l'alias `composer lint:php`.
-Finché il progetto non contiene file PHP, il comando non analizza codice applicativo.
 
 I parametri di compatibilità sono WordPress 5.8 e PHP 7.4, come dichiarato
 da Cheshire Cat Chatbot 2.0.3. Come nel progetto sorgente, le dipendenze
