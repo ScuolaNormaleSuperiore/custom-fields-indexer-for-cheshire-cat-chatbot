@@ -71,13 +71,14 @@ Funzionalità:
 
 ## Configurazione
 
-La pagina è in **Impostazioni → Custom Fields Indexer for Cheshire Cat Chatbot** ed è riservata agli amministratori (`manage_options`).
+La pagina è in **Impostazioni → Custom Fields Indexer** ed è riservata agli amministratori (`manage_options`). Ci si arriva anche dal link «Settings» del plugin nell'elenco dei plugin.
 
 - **Tipi di post:** sono proposti solo i tipi già indicizzati da Cheshire Cat Chatbot che hanno almeno un campo ACF supportato. Se in Cheshire Cat Chatbot non è selezionato nessun tipo, quel plugin li indicizza tutti, e sono proposti tutti i tipi pubblici con almeno un campo supportato. All'inizio nessun tipo è abilitato.
-- **Campi:** sotto ogni tipo, una casella per ogni campo supportato, con etichetta, nome e tipo. Per un tipo non ancora abilitato tutti i campi sono già spuntati: basta abilitare il tipo e togliere quelli che non servono. I campi di un tipo non abilitato non si salvano.
+- **Campi:** sotto ogni tipo, una casella per ogni campo supportato, con etichetta, nome e tipo. Tipo e campi sono collegati: abilitando un tipo si spuntano tutti i suoi campi, e basta togliere quelli che non servono; togliendo la spunta al tipo si tolgono anche quelle dei campi. Spuntare un campo abilita il suo tipo. I campi di un tipo non abilitato non si salvano.
 - **Campi aggiunti in seguito** al tema o ai gruppi ACF: compaiono non spuntati e non entrano finché non si spuntano e si salva.
 - **Rinominare un campo** non rompe la scelta, perché si salvano le chiavi ACF (`field_…`), non i nomi. Le chiavi di campi eliminati si tolgono da sole al salvataggio successivo.
 - **Togliere la spunta a tutti i campi** di un tipo equivale a disabilitarlo.
+- **Se un tipo viene disabilitato in Cheshire Cat Chatbot** (pagina *Configuration*), la sua scelta di campi si toglie da sola: riabilitandolo, i campi vanno scelti di nuovo. In ogni caso il plugin non aggiunge campi a un tipo che Cheshire Cat Chatbot non indicizza secondo la sua configurazione, nemmeno se lo si spunta in una sincronizzazione massiva.
 - **Se ACF non è attivo**, salvare non modifica la scelta dei campi, perché il plugin non può verificarli.
 - **Dopo ogni modifica** alle impostazioni o ai campi ACF del tema, va rilanciata la sincronizzazione massiva di Cheshire Cat Chatbot per i tipi interessati: i documenti già nel Cat si aggiornano solo così, o con un nuovo salvataggio del post. Dopo il salvataggio la pagina lo ricorda, con un link a Cheshire Cat Chatbot.
 

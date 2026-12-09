@@ -60,7 +60,9 @@ function wpca_compose_content( string $content, array $blocks ): string {
  * Adds the selected ACF fields to the document sent to the declarative memory.
  *
  * Hooked to the cheshirecat_declarative_memory_data filter. Without configuration,
- * without ACF or on error, returns the data unchanged.
+ * without ACF or on error, returns the data unchanged. Also unchanged for a post type
+ * that Cheshire Cat Chatbot does not index according to its configuration: its bulk
+ * synchronisation can send post types that are not enabled there.
  *
  * @param mixed $data Document: content and metadata.
  * @param mixed $post Indexed post.
@@ -71,6 +73,9 @@ function wpca_filter_declarative_memory_data( $data, $post ) {
 		return $data;
 	}
 	if ( array() === wpca_get_selected_keys( $post->post_type ) ) {
+		return $data;
+	}
+	if ( ! in_array( $post->post_type, wpca_get_candidate_post_types(), true ) ) {
 		return $data;
 	}
 

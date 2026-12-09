@@ -218,6 +218,62 @@ final class SettingsTest extends TestCase {
 	}
 
 	/**
+	 * The form value is converted into the stored shape; fields of a post type not enabled are ignored.
+	 */
+	public function test_form_value_is_converted_into_the_stored_shape(): void {
+		$this->assertSame(
+			array(
+				'service' => array( 'field_features', 'field_office' ),
+				'post'    => array(),
+				'faq'     => array( 'field_service' ),
+			),
+			wpca_fields_from_form(
+				array(
+					'service' => array(
+						'enabled' => '1',
+						'fields'  => array( 'field_features', 'field_office' ),
+					),
+					'page'    => array( 'fields' => array( 'field_page' ) ),
+					'news'    => array(
+						'enabled' => '',
+						'fields'  => array( 'field_summary' ),
+					),
+					'post'    => array( 'enabled' => '1' ),
+					'faq'     => array( 'field_service' ),
+				)
+			)
+		);
+	}
+
+	/**
+	 * A value that is not an array is left to the validation.
+	 */
+	public function test_form_conversion_leaves_non_arrays_unchanged(): void {
+		$this->assertNull( wpca_fields_from_form( null ) );
+		$this->assertSame( 'text', wpca_fields_from_form( 'text' ) );
+	}
+
+	/**
+	 * The sanitize callback accepts the form value.
+	 */
+	public function test_sanitize_accepts_the_form_value(): void {
+		$this->given_site( array( 'service', 'faq' ) );
+
+		$this->assertSame(
+			array( 'service' => array( 'field_features' ) ),
+			wpca_sanitize_fields(
+				array(
+					'service' => array(
+						'enabled' => '1',
+						'fields'  => array( 'field_features', 'field_link' ),
+					),
+					'faq'     => array( 'fields' => array( 'field_service' ) ),
+				)
+			)
+		);
+	}
+
+	/**
 	 * With ACF active, the sanitize callback validates the value.
 	 */
 	public function test_sanitize_validates_with_acf(): void {

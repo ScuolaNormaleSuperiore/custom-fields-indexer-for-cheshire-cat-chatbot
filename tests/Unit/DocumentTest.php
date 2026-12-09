@@ -22,13 +22,18 @@ final class DocumentTest extends TestCase {
 	 * @param array<int, array<string, mixed>> $fields   ACF field definitions.
 	 * @param array<string, mixed>             $values   Unformatted values by field key.
 	 * @param array<int, string>               $selected Selected field keys.
+	 * @param array<int, string>               $indexed  Post types indexed by Cheshire Cat Chatbot.
 	 */
-	private function given_fields( array $fields, array $values, array $selected ): void {
+	private function given_fields( array $fields, array $values, array $selected, array $indexed = array( 'service' ) ): void {
 		Functions\when( 'get_option' )->alias(
-			static function ( string $name, $default_value = false ) use ( $selected ) {
+			static function ( string $name, $default_value = false ) use ( $selected, $indexed ) {
+				if ( 'cheshire_plugin_declarative_memory_post_types' === $name ) {
+					return $indexed;
+				}
 				return 'wpca_fields' === $name ? array( 'service' => $selected ) : $default_value;
 			}
 		);
+		Functions\when( 'post_type_exists' )->justReturn( true );
 		Functions\when( 'acf_get_field_groups' )->justReturn( array( array( 'key' => 'group_1' ) ) );
 		Functions\when( 'acf_get_fields' )->justReturn( $fields );
 		Functions\when( 'get_field' )->alias(
@@ -110,6 +115,28 @@ final class DocumentTest extends TestCase {
 			'content'  => 'Intro.',
 			'metadata' => array( 'wp_id' => '7' ),
 		);
+		$this->assertSame( $data, wpca_filter_declarative_memory_data( $data, $this->service_post() ) );
+	}
+
+	/**
+	 * A post type not indexed by Cheshire Cat Chatbot keeps its document, even with selected fields.
+	 */
+	public function test_filter_ignores_post_types_not_indexed(): void {
+		$this->given_fields(
+			array(
+				array(
+					'key'   => 'field_a',
+					'name'  => 'features',
+					'label' => 'Features',
+					'type'  => 'text',
+				),
+			),
+			array( 'field_a' => 'Remote access' ),
+			array( 'field_a' ),
+			array( 'faq' )
+		);
+		$data = array( 'content' => 'Intro.' );
+
 		$this->assertSame( $data, wpca_filter_declarative_memory_data( $data, $this->service_post() ) );
 	}
 

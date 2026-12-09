@@ -64,6 +64,43 @@ final class SettingsTest extends TestCase {
 	}
 
 	/**
+	 * When Cheshire Cat Chatbot creates or changes its selection, post types no longer indexed are removed.
+	 */
+	public function test_cheshire_cat_selection_change_removes_post_types(): void {
+		$this->select_fields( array( 'field_wpca_body' ) );
+		update_option( 'wpca_fields', get_option( 'wpca_fields' ) + array( 'page' => array( 'field_wpca_page_note' ) ) );
+
+		// The option does not exist yet: it is created (add_option).
+		update_option( 'cheshire_plugin_declarative_memory_post_types', array( self::POST_TYPE, 'page' ) );
+		$this->assertSame( array( self::POST_TYPE, 'page' ), array_keys( (array) get_option( 'wpca_fields' ) ) );
+
+		// Then it changes (update_option).
+		update_option( 'cheshire_plugin_declarative_memory_post_types', array( 'page', 'post' ) );
+		$this->assertSame( array( 'page' => array( 'field_wpca_page_note' ) ), get_option( 'wpca_fields' ) );
+	}
+
+	/**
+	 * The filter ignores a post type no longer indexed, even if its selection is still stored.
+	 */
+	public function test_filter_ignores_a_post_type_no_longer_indexed(): void {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'    => self::POST_TYPE,
+				'post_content' => 'Original',
+			)
+		);
+		update_field( 'field_wpca_summary', 'Summary', $post_id );
+		$this->select_fields( array( 'field_wpca_summary' ) );
+		remove_action( 'add_option_cheshire_plugin_declarative_memory_post_types', 'wpca_revalidate_fields' );
+		update_option( 'cheshire_plugin_declarative_memory_post_types', array( 'page' ) );
+		$this->assertArrayHasKey( self::POST_TYPE, (array) get_option( 'wpca_fields' ), 'The selection is still stored.' );
+
+		$data = array( 'content' => 'Original' );
+
+		$this->assertSame( $data, apply_filters( 'cheshirecat_declarative_memory_data', $data, $this->existing_post( $post_id ) ) );
+	}
+
+	/**
 	 * Keys of a field deleted from ACF are removed at the next save.
 	 */
 	public function test_keys_of_deleted_fields_are_removed_at_next_save(): void {

@@ -53,6 +53,21 @@ function wpca_get_candidate_post_types(): array {
 }
 
 /**
+ * Validates the stored wpca_fields again when Cheshire Cat Chatbot changes its post types.
+ *
+ * Hooked to the creation and update of cheshire_plugin_declarative_memory_post_types:
+ * saving the option again runs the validation, which removes the post types no
+ * longer indexed. Without ACF the validation keeps the stored value; the filter
+ * ignores those post types anyway.
+ */
+function wpca_revalidate_fields(): void {
+	$stored = get_option( 'wpca_fields', array() );
+	if ( is_array( $stored ) && array() !== $stored ) {
+		update_option( 'wpca_fields', $stored );
+	}
+}
+
+/**
  * Validates the wpca_fields option: the sanitize_callback of the setting.
  *
  * Without ACF the fields cannot be checked, so the stored value is kept instead of
@@ -66,7 +81,36 @@ function wpca_sanitize_fields( $value ): array {
 		$stored = get_option( 'wpca_fields', array() );
 		return is_array( $stored ) ? $stored : array();
 	}
-	return wpca_validate_fields( $value );
+	return wpca_validate_fields( wpca_fields_from_form( $value ) );
+}
+
+/**
+ * Converts the value submitted by the settings form into the stored shape.
+ *
+ * The form sends, for each post type, [ 'enabled' => '1', 'fields' => [ keys ] ].
+ * The fields of a post type that is not enabled are ignored: they are shown checked
+ * only as a default for when the post type is enabled. Entries already in the stored
+ * shape, a list of keys, are kept as they are.
+ *
+ * @param mixed $value Submitted value.
+ * @return mixed Value in the stored shape, or the value unchanged if it is not an array.
+ */
+function wpca_fields_from_form( $value ) {
+	if ( ! is_array( $value ) ) {
+		return $value;
+	}
+
+	$converted = array();
+	foreach ( $value as $post_type => $entry ) {
+		if ( ! is_array( $entry ) || ( ! array_key_exists( 'enabled', $entry ) && ! array_key_exists( 'fields', $entry ) ) ) {
+			$converted[ $post_type ] = $entry;
+			continue;
+		}
+		if ( ! empty( $entry['enabled'] ) ) {
+			$converted[ $post_type ] = isset( $entry['fields'] ) && is_array( $entry['fields'] ) ? $entry['fields'] : array();
+		}
+	}
+	return $converted;
 }
 
 /**

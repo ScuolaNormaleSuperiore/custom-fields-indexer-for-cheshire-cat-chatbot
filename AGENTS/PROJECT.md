@@ -81,6 +81,11 @@ Il filtro copre sia il salvataggio di un post sia la sincronizzazione massiva, p
 
 Non verifica posizione né duplicati: quella diagnostica spetta all'eventuale script di riapplicazione (§ 9).
 
+Realizzazione (sotto-passo 4.4, 9 dicembre 2026), in `includes/status.php`:
+- Cheshire Cat Chatbot è considerato attivo se definisce `CHESHIRE_CAT_PLUGIN_DIR`, da cui si ricava il percorso del file; altrimenti l'esito è «non attivo» e la patch non si controlla;
+- la riga del filtro si riconosce con un'espressione regolare che accetta qualsiasi spaziatura e tipo di virgolette, così anche la versione dell'autore, formattata in un altro modo, risulta valida;
+- `wpca_get_notices()` raccoglie gli avvisi come dati (codice, gravità `error` o `warning`, dettagli); i testi e la visualizzazione sono del sotto-passo 4.6. Senza ACF i tipi abilitati non si controllano, perché risulterebbero tutti senza campi: basta l'avviso «ACF non attivo».
+
 ### Comportamento verificato di Cheshire Cat Chatbot 2.0.3
 
 Verificato nel codice il 4 dicembre 2026:
@@ -130,9 +135,21 @@ Prese il 9 dicembre 2026, prima del passo 4. Il comportamento visibile all'ammin
 **Pagina delle impostazioni**
 - **Posizione:** in Impostazioni, non nel menu di Cheshire Cat Chatbot; link «Impostazioni» nell'elenco dei plugin. Opzione registrata con la Settings API, che gestisce anche il nonce; validazione nel `sanitize_callback` (§ 5, *Opzione `wpca_fields`*).
 - **Tipi proposti quando Cheshire Cat Chatbot non ha tipi selezionati:** con `cheshire_plugin_declarative_memory_post_types` vuota il plugin originale indicizza tutti i tipi (`wpca_is_indexed_post_type`), quindi la pagina propone tutti i tipi pubblici con almeno un campo supportato. La validazione segue la stessa regola.
-- **Campi già spuntati senza JavaScript:** i campi sono sempre visibili sotto ogni tipo; per un tipo non ancora abilitato compaiono già spuntati, e al salvataggio si ignorano se la casella del tipo non è spuntata. Per un tipo abilitato si spuntano solo le chiavi salvate, così i campi nuovi restano fuori. Nessun asset JavaScript.
+- **Tipo e campi collegati, con un piccolo script** (decisione rivista il 9 dicembre 2026, dopo le prove dell'utente sull'interfaccia: con i campi sempre spuntati, togliere la spunta a un tipo lasciava spuntati i suoi campi, ed era controintuitivo). `assets/js/admin.js`, JavaScript senza dipendenze, caricato solo nella pagina del plugin:
+  - togliere la spunta a un tipo la toglie a tutti i suoi campi, spuntarlo li spunta tutti;
+  - spuntare un campo abilita il tipo, togliere l'ultimo lo disabilita;
+  - all'apertura, i campi dei tipi non abilitati compaiono vuoti.
+
+  Senza JavaScript la pagina resta funzionante come prima: il server stampa i campi di un tipo non abilitato già spuntati, e al salvataggio si ignorano se la casella del tipo non è spuntata. Per un tipo abilitato si spuntano solo le chiavi salvate, così i campi nuovi restano fuori.
 - **Scelta del post per l'anteprima:** un tipo può avere centinaia di post (234 FAQ sul sito ICT), quindi un campo per l'ID più un menu con gli ultimi 20 post pubblicati per ogni tipo abilitato. Invio con GET e ricarica della pagina, senza AJAX. L'anteprima della pagina accetta solo post pubblicati di tipi abilitati; da WP-CLI resta possibile qualsiasi ID.
 - **Promemoria dopo il salvataggio:** un messaggio ricorda di rilanciare la sincronizzazione massiva, con un link alla pagina di Cheshire Cat Chatbot.
+- **Realizzazione** (sotto-passo 4.5, 9 dicembre 2026), in `includes/admin.php`:
+  - i dati della pagina vengono da `wpca_get_settings_rows()`, separata dalla stampa dell'HTML e provata nei test di integrazione;
+  - il modulo invia per ogni tipo `wpca_fields[tipo][enabled]` e `wpca_fields[tipo][fields][]`; `wpca_fields_from_form()` lo traduce nella forma salvata dentro il `sanitize_callback`, ignorando i campi dei tipi non abilitati;
+  - **coerenza con i tipi di Cheshire Cat Chatbot** (decisione del 9 dicembre 2026, dopo le prove dell'utente): non ha senso che un tipo resti abilitato qui se non è abilitato nella configurazione di Cheshire Cat Chatbot. Le caselle della sua pagina di sincronizzazione invece non contano: valgono per una sola sincronizzazione e non si salvano. Due regole:
+    - il filtro lascia invariato il documento di un tipo non ammesso (`wpca_get_candidate_post_types()`). Serve perché la sincronizzazione massiva di Cheshire Cat Chatbot 2.0.3 invia i tipi spuntati in quel momento, anche se non abilitati nella configurazione;
+    - quando l'opzione `cheshire_plugin_declarative_memory_post_types` viene creata o cambia, `wpca_revalidate_fields()` risalva `wpca_fields`, e la validazione toglie i tipi non più ammessi. Se il tipo si riabilita, la scelta dei campi si rifà; per un tipo appena abilitato i campi sono tutti spuntati. Senza ACF la validazione conserva il valore, e l'avviso «tipo non più indicizzato» lo segnala;
+  - il promemoria compare quando `options.php` torna con `settings-updated`. Il link porta alla pagina «Declarative Memory» di Cheshire Cat Chatbot (`cheshire-cat-declarative-memory-sync`), lo slug della 2.0.3; compare solo con il plugin attivo. È l'unico riferimento a un'interfaccia dell'altro plugin: se l'autore cambia lo slug, il link non porta più alla pagina, ma niente si rompe.
 - **Lingua:** stringhe in inglese, traducibili con il text domain del plugin. La traduzione italiana (`.po`/`.mo`) si fa al passo 6, con `readme.txt`; su WordPress.org le traduzioni arriveranno da translate.wordpress.org.
 
 **Avvisi**
@@ -283,8 +300,8 @@ Decisioni nel § 5, *Interfaccia e test di integrazione: decisioni*. Ogni sotto-
 | 4.1 | **Decisioni** su interfaccia, avvisi e test di integrazione | Scritte nel § 5 e nel README | ✅ 9 dic. 2026 |
 | 4.2 | **Test di integrazione:** ambiente `wp-env` con ACF gratuito a versione fissa, suite `integration`, script Composer e comando nel README | Test di scoperta dei campi, lettura dei valori, filtro, anteprima e gruppo con condizioni miste superati | ✅ 9 dic. 2026 |
 | 4.3 | **Validazione di `wpca_fields`** (`sanitize_callback`) | Test di unità e di integrazione superati | ✅ 9 dic. 2026 |
-| 4.4 | **Controllo della patch e raccolta degli avvisi** | Test di unità delle quattro combinazioni e di Cheshire Cat Chatbot non attivo superati | ⬜ |
-| 4.5 | **Pagina delle impostazioni:** tipi, campi, salvataggio, promemoria della sincronizzazione, link nell'elenco dei plugin | Salvataggio corretto nel sito locale, test superati | ⬜ |
+| 4.4 | **Controllo della patch e raccolta degli avvisi** | Test di unità delle quattro combinazioni e di Cheshire Cat Chatbot non attivo superati | ✅ 9 dic. 2026 |
+| 4.5 | **Pagina delle impostazioni:** tipi, campi, salvataggio, promemoria della sincronizzazione, link nell'elenco dei plugin | Salvataggio corretto nel sito locale, test superati | ✅ 9 dic. 2026 |
 | 4.6 | **Avvisi** nella pagina e nell'amministrazione; pulsante «Cancella» dell'ultimo errore | Ogni avviso del README provocato e visto nel sito locale | ⬜ |
 | 4.7 | **Anteprima nella pagina** | Anteprima della pagina uguale a quella di WP-CLI sui documenti di prova | ⬜ |
 | 4.8 | **Collaudo del passo 4** nel sito locale | Nessun avviso PHP, opzione validata, criterio di fine del passo 4 verificato | ⬜ |
