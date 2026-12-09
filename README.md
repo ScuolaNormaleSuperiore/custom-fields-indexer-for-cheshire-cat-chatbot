@@ -71,7 +71,7 @@ Funzionalità:
 
 ## Configurazione
 
-La pagina è in **Impostazioni → Custom Fields Indexer** ed è riservata agli amministratori (`manage_options`). Ci si arriva anche dal link «Settings» del plugin nell'elenco dei plugin.
+La pagina è in **Impostazioni → Cheshire ACF Indexer** ed è riservata agli amministratori (`manage_options`). Ci si arriva anche dal link «Settings» del plugin nell'elenco dei plugin.
 
 - **Tipi di post:** sono proposti solo i tipi già indicizzati da Cheshire Cat Chatbot che hanno almeno un campo ACF supportato. Se in Cheshire Cat Chatbot non è selezionato nessun tipo, quel plugin li indicizza tutti, e sono proposti tutti i tipi pubblici con almeno un campo supportato. All'inizio nessun tipo è abilitato.
 - **Campi:** sotto ogni tipo, una casella per ogni campo supportato, con etichetta, nome e tipo. Tipo e campi sono collegati: abilitando un tipo si spuntano tutti i suoi campi, e basta togliere quelli che non servono; togliendo la spunta al tipo si tolgono anche quelle dei campi. Spuntare un campo abilita il suo tipo. I campi di un tipo non abilitato non si salvano.

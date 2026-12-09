@@ -28,7 +28,7 @@ const WPCA_PREVIEW_CHOICES = 20;
 function wpca_add_settings_page(): void {
 	add_options_page(
 		__( 'Custom Fields Indexer for Cheshire Cat Chatbot', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
-		__( 'Custom Fields Indexer', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+		__( 'Cheshire ACF Indexer', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
 		'manage_options',
 		WPCA_SETTINGS_PAGE,
 		'wpca_render_settings_page'
