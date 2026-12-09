@@ -155,7 +155,7 @@ L'anteprima usa lo stesso codice dell'indicizzazione. La pulizia di `post_conten
 - Cheshire Cat Chatbot non attivo.
 - Filtro assente, patch applicata a metà, o file di Cheshire Cat Chatbot non leggibile.
 - ACF non attivo.
-- Errore durante l'ultima indicizzazione, con data, post e messaggio. Il pulsante «Cancella» lo toglie, quando è risolto.
+- Errore durante l'ultima indicizzazione, con data, post e messaggio. Il pulsante «Clear» lo toglie, quando è risolto.
 - Un tipo abilitato che Cheshire Cat Chatbot non indicizza più, o che non ha più campi supportati.
 
 Se il filtro manca o la patch è applicata a metà e almeno un tipo è abilitato, l'avviso compare anche nel resto dell'amministrazione, agli amministratori, con il link alla pagina del plugin: succede tipicamente dopo un aggiornamento di Cheshire Cat Chatbot.

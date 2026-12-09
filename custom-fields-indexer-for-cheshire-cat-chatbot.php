@@ -33,6 +33,7 @@ require_once WPCA_PLUGIN_DIR . 'includes/document.php';
 require_once WPCA_PLUGIN_DIR . 'includes/settings.php';
 require_once WPCA_PLUGIN_DIR . 'includes/status.php';
 require_once WPCA_PLUGIN_DIR . 'includes/admin.php';
+require_once WPCA_PLUGIN_DIR . 'includes/admin-notices.php';
 
 add_filter( 'cheshirecat_declarative_memory_data', 'wpca_filter_declarative_memory_data', 10, 2 );
 add_action( 'init', 'wpca_register_settings' );
@@ -40,6 +41,8 @@ add_action( 'add_option_cheshire_plugin_declarative_memory_post_types', 'wpca_re
 add_action( 'update_option_cheshire_plugin_declarative_memory_post_types', 'wpca_revalidate_fields' );
 add_action( 'admin_menu', 'wpca_add_settings_page' );
 add_action( 'admin_enqueue_scripts', 'wpca_enqueue_admin_assets' );
+add_action( 'admin_notices', 'wpca_render_global_notice' );
+add_action( 'admin_post_' . WPCA_CLEAR_ERROR_ACTION, 'wpca_handle_clear_last_error' );
 add_filter( 'plugin_action_links_' . plugin_basename( WPCA_PLUGIN_FILE ), 'wpca_add_action_links' );
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {

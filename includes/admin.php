@@ -128,9 +128,10 @@ function wpca_render_settings_page(): void {
 		<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
 		<?php
 		wpca_render_resync_reminder();
+		wpca_render_page_notices();
 
+		// Without ACF the notices explain why: no field can be listed.
 		if ( ! function_exists( 'acf_get_field_groups' ) || ! function_exists( 'acf_get_fields' ) ) {
-			echo '<p>' . esc_html__( 'Advanced Custom Fields is not active: no field can be selected.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ) . '</p>';
 			echo '</div>';
 			return;
 		}

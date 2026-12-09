@@ -22,3 +22,4 @@ require_once dirname( __DIR__ ) . '/includes/fields.php';
 require_once dirname( __DIR__ ) . '/includes/document.php';
 require_once dirname( __DIR__ ) . '/includes/settings.php';
 require_once dirname( __DIR__ ) . '/includes/status.php';
+require_once dirname( __DIR__ ) . '/includes/admin-notices.php';

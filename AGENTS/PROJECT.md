@@ -156,6 +156,12 @@ Prese il 9 dicembre 2026, prima del passo 4. Il comportamento visibile all'ammin
 - **Cheshire Cat Chatbot non attivo** è un avviso a sé, non «filtro assente», che sarebbe fuorviante. Il controllo della patch (§ 5) si fa solo con il plugin attivo; il percorso del file si ricava da `CHESHIRE_CAT_PLUGIN_DIR`.
 - **Avviso anche fuori dalla pagina del plugin:** un aggiornamento di Cheshire Cat Chatbot cancella la patch, e nessuno se ne accorge se non apre la pagina: è il guasto silenzioso che il § 4 vuole evitare. Quando il filtro manca o la patch è a metà e almeno un tipo è abilitato, compare un avviso in tutta l'amministrazione, solo a chi ha `manage_options`, con il link alla pagina.
 - **Ultimo errore cancellabile:** un pulsante «Cancella» (nonce, `manage_options`) elimina `wpca_last_error`, così un errore già risolto non resta visibile per sempre.
+- **Realizzazione** (sotto-passo 4.6, 9 dicembre 2026), in `includes/admin-notices.php`:
+  - `wpca_get_notice_message()` dà a ogni avviso di `wpca_get_notices()` un testo traducibile; le parti variabili (percorso, tipo, titolo del post, messaggio d'errore) sono sempre passate da escaping;
+  - nella pagina gli avvisi stanno in cima, con la classe `inline` perché WordPress non li sposti; senza ACF la pagina mostra solo gli avvisi, senza il modulo;
+  - il pulsante (in inglese «Clear») invia a `admin-post.php` l'azione `wpca_clear_last_error`; la richiesta controlla `manage_options` e il nonce, poi torna alla pagina con una conferma;
+  - l'avviso globale passa da `admin_notices`. Legge prima `wpca_fields` e solo con un tipo abilitato legge il file di Cheshire Cat Chatbot, così le altre pagine dell'amministrazione non fanno letture inutili. Non compare nella pagina del plugin, che ha già l'avviso specifico.
+  - Collaudo nel sito locale: provocati e visti tutti gli avvisi, ripristinando lo stato dopo ognuno. Filtro assente (patch tolta con `git apply -R`: avviso globale in bacheca e avviso nella pagina), patch a metà, Cheshire Cat Chatbot e ACF disattivati, ultimo errore con «Clear» (e rifiuto senza nonce valido), tipo non più indicizzato e tipo senza campi (simulati in memoria in una richiesta WP-CLI). Escluso «impossibile verificare la patch»: richiederebbe di rendere illeggibile un file che Cheshire Cat Chatbot carica a ogni richiesta, mandando il sito in errore; è coperto dai test di unità.
 
 I sotto-passi del passo 4 sono nel § 8.
 
@@ -302,7 +308,7 @@ Decisioni nel § 5, *Interfaccia e test di integrazione: decisioni*. Ogni sotto-
 | 4.3 | **Validazione di `wpca_fields`** (`sanitize_callback`) | Test di unità e di integrazione superati | ✅ 9 dic. 2026 |
 | 4.4 | **Controllo della patch e raccolta degli avvisi** | Test di unità delle quattro combinazioni e di Cheshire Cat Chatbot non attivo superati | ✅ 9 dic. 2026 |
 | 4.5 | **Pagina delle impostazioni:** tipi, campi, salvataggio, promemoria della sincronizzazione, link nell'elenco dei plugin | Salvataggio corretto nel sito locale, test superati | ✅ 9 dic. 2026 |
-| 4.6 | **Avvisi** nella pagina e nell'amministrazione; pulsante «Cancella» dell'ultimo errore | Ogni avviso del README provocato e visto nel sito locale | ⬜ |
+| 4.6 | **Avvisi** nella pagina e nell'amministrazione; pulsante «Cancella» dell'ultimo errore | Ogni avviso del README provocato e visto nel sito locale | ✅ 9 dic. 2026 |
 | 4.7 | **Anteprima nella pagina** | Anteprima della pagina uguale a quella di WP-CLI sui documenti di prova | ⬜ |
 | 4.8 | **Collaudo del passo 4** nel sito locale | Nessun avviso PHP, opzione validata, criterio di fine del passo 4 verificato | ⬜ |
 

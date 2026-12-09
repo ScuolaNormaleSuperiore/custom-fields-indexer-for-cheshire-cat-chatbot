@@ -138,6 +138,43 @@ final class PatchTest extends TestCase {
 	}
 
 	/**
+	 * The administration-wide notice appears only for a missing or partial patch with an enabled post type.
+	 *
+	 * @dataProvider provide_global_notice_cases
+	 *
+	 * @param string $status   Status of the patch.
+	 * @param mixed  $enabled  Value of wpca_fields.
+	 * @param bool   $expected Whether the notice is shown.
+	 */
+	public function test_global_notice( string $status, $enabled, bool $expected ): void {
+		$patch = array(
+			'status'  => $status,
+			'missing' => '',
+			'path'    => '',
+		);
+
+		$this->assertSame( $expected, wpca_needs_global_notice( $patch, $enabled ) );
+	}
+
+	/**
+	 * Cases of the administration-wide notice.
+	 *
+	 * @return array<string, array{0: string, 1: mixed, 2: bool}> Cases.
+	 */
+	public function provide_global_notice_cases(): array {
+		$enabled = array( 'service' => array( 'field_features' ) );
+		return array(
+			'missing, enabled'       => array( 'missing', $enabled, true ),
+			'partial, enabled'       => array( 'partial', $enabled, true ),
+			'missing, none enabled'  => array( 'missing', array(), false ),
+			'missing, invalid'       => array( 'missing', 'text', false ),
+			'ok, enabled'            => array( 'ok', $enabled, false ),
+			'unverifiable, enabled'  => array( 'unverifiable', $enabled, false ),
+			'plugin inactive, enabled' => array( 'inactive', $enabled, false ),
+		);
+	}
+
+	/**
 	 * Without Cheshire Cat Chatbot loaded, its status is inactive.
 	 */
 	public function test_status_without_cheshire_cat_is_inactive(): void {
