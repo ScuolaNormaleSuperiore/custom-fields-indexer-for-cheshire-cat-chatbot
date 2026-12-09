@@ -110,6 +110,7 @@ final class FilterTest extends TestCase {
 
 		$this->assertSame( $filtered['content'], $preview['content'] );
 		$this->assertCount( count( self::SUPPORTED_KEYS ), $preview['fields'] );
+		$this->assertNull( $preview['error'] );
 	}
 
 	/**

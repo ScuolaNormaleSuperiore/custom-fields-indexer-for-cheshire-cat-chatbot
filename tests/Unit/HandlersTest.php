@@ -247,4 +247,50 @@ final class HandlersTest extends TestCase {
 		Filters\expectApplied( 'wpca_field_handlers' )->andReturn( 'oops' );
 		$this->assertArrayHasKey( 'file', wpca_get_field_handlers() );
 	}
+
+	/**
+	 * Empty values: null, false, blank strings and arrays of empty items; not zero.
+	 */
+	public function test_empty_values(): void {
+		foreach ( array( null, false, '', "  \n", array(), array( '', null ) ) as $value ) {
+			$this->assertTrue( wpca_is_empty_value( $value ), var_export( $value, true ) );
+		}
+		foreach ( array( 0, '0', 'x', array( '', 12 ) ) as $value ) {
+			$this->assertFalse( wpca_is_empty_value( $value ), var_export( $value, true ) );
+		}
+	}
+
+	/**
+	 * The reason of a skipped field follows the value and the handler of the plugin.
+	 *
+	 * @dataProvider skip_status_cases
+	 *
+	 * @param string $type      ACF field type.
+	 * @param mixed  $raw_value Unformatted value.
+	 * @param string $handler   Handler.
+	 * @param string $expected  Status.
+	 */
+	public function test_skip_status( string $type, $raw_value, string $handler, string $expected ): void {
+		$this->assertSame( $expected, wpca_get_skip_status( $type, $raw_value, $handler ) );
+	}
+
+	/**
+	 * Cases of test_skip_status().
+	 *
+	 * @return array<string, array{0: string, 1: mixed, 2: string, 3: string}> Cases.
+	 */
+	public function skip_status_cases(): array {
+		return array(
+			'empty email'              => array( 'email', '', 'wpca_handle_email_field', 'empty' ),
+			'malformed email'          => array( 'email', 'invalid address', 'wpca_handle_email_field', 'invalid' ),
+			'date in another format'   => array( 'date_picker', '02/12/2026', 'wpca_handle_date_field', 'invalid' ),
+			'html without text'        => array( 'wysiwyg', '<p>&nbsp;</p>', 'wpca_handle_text_field', 'empty' ),
+			'text field with an array' => array( 'text', array( 'a' ), 'wpca_handle_text_field', 'invalid' ),
+			'missing attachment'       => array( 'file', 123, 'wpca_handle_file_field', 'unavailable' ),
+			'unpublished related post' => array( 'relationship', array( '45' ), 'wpca_handle_post_titles_field', 'unavailable' ),
+			'empty relationship'       => array( 'relationship', array(), 'wpca_handle_post_titles_field', 'empty' ),
+			'custom handler'           => array( 'email', 'x@example.org', 'my_handler', 'skipped' ),
+			'type of another plugin'   => array( 'color_picker', '#fff', 'my_handler', 'skipped' ),
+		);
+	}
 }

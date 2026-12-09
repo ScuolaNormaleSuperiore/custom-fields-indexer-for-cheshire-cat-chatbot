@@ -268,4 +268,115 @@ final class DocumentTest extends TestCase {
 		$this->assertSame( 0, substr_count( rtrim( $written ), "\n" ), 'One log line.' );
 		$this->assertStringContainsString( 'Post 7: Bad value [01-Jan-2026 00:00:00 UTC] Forged entry End', $written );
 	}
+
+	/**
+	 * Errors of both PHP and application code, including an error without a message.
+	 *
+	 * @return array<string, array{0: class-string<\Error|\RuntimeException>, 1: string}> Error class and message.
+	 */
+	public function provide_preview_errors(): array {
+		return array(
+			'PHP error'      => array( \Error::class, 'Handler failure <script>alert(1)</script>' ),
+			'exception'      => array( \RuntimeException::class, 'Handler failure' ),
+			'empty message'  => array( \Error::class, '' ),
+		);
+	}
+
+	/**
+	 * Selects two fields: the first succeeds, the second fails, so partial reports must be discarded.
+	 *
+	 * @param class-string<\Error|\RuntimeException> $error_class Error class.
+	 * @param string                               $message     Error message.
+	 * @return WP_Post Post with original content.
+	 */
+	private function given_preview_failure( string $error_class, string $message ): WP_Post {
+		$this->given_fields(
+			array(
+				array( 'key' => 'field_a', 'name' => 'first', 'label' => 'First', 'type' => 'text' ),
+				array( 'key' => 'field_b', 'name' => 'broken', 'label' => 'Broken', 'type' => 'text' ),
+			),
+			array( 'field_a' => 'Partial text', 'field_b' => 'Broken text' ),
+			array( 'field_a', 'field_b' )
+		);
+		Filters\expectApplied( 'wpca_field_handlers' )->andReturn(
+			array(
+				'text' => static function ( array $field ) use ( $error_class, $message ): string {
+					if ( 'field_a' === $field['key'] ) {
+						return 'Partial text';
+					}
+					throw new $error_class( $message );
+				},
+			)
+		);
+		$post               = $this->service_post();
+		$post->post_content = '<p>Original.</p>';
+		return $post;
+	}
+
+	/**
+	 * A failed preview returns the original content and an explicit error, without indexing side effects.
+	 *
+	 * @dataProvider provide_preview_errors
+	 * @param class-string<\Error|\RuntimeException> $error_class Error class.
+	 * @param string                               $message     Error message.
+	 */
+	public function test_preview_error_returns_original_without_recording( string $error_class, string $message ): void {
+		$post = $this->given_preview_failure( $error_class, $message );
+		Functions\expect( 'update_option' )->never();
+		$log      = (string) tempnam( sys_get_temp_dir(), 'wpca-preview-' );
+		$previous = ini_set( 'error_log', $log );
+		try {
+			$preview = wpca_build_preview( $post );
+			$written = (string) file_get_contents( $log );
+		} finally {
+			ini_set( 'error_log', (string) $previous );
+			unlink( $log );
+		}
+
+		$this->assertSame( 'Original.', $preview['content'] );
+		$this->assertFalse( $preview['applied'] );
+		$this->assertSame( array(), $preview['fields'], 'No partial field report is presented as complete.' );
+		$this->assertSame( '' !== $message ? $message : $error_class, $preview['error'] );
+		$this->assertSame( '', $written, 'A preview does not log an indexing failure.' );
+	}
+
+	/**
+	 * The CLI displays the preview failure as a warning and prints the original document.
+	 *
+	 * @dataProvider provide_preview_errors
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @param class-string<\Error|\RuntimeException> $error_class Error class.
+	 * @param string                               $message     Error message.
+	 */
+	public function test_cli_preview_handles_extraction_errors( string $error_class, string $message ): void {
+		$post = $this->given_preview_failure( $error_class, $message );
+		Functions\when( 'absint' )->alias( static function ( $value ): int { return abs( (int) $value ); } );
+		Functions\when( 'get_post' )->justReturn( $post );
+		Functions\when( 'plugin_dir_path' )->alias( static function ( string $file ): string { return dirname( $file ) . '/'; } );
+		Functions\when( 'plugin_basename' )->returnArg();
+		Functions\expect( 'update_option' )->never();
+
+		$cli = \Mockery::mock( 'alias:WP_CLI' );
+		$cli->shouldReceive( 'add_command' )->once()->with( 'custom-fields-indexer preview', 'wpca_cli_preview' );
+		$cli->shouldReceive( 'error' )->never();
+		$cli->shouldReceive( 'warning' )->once()->with(
+			\Mockery::on(
+				static function ( $warning ) use ( $error_class, $message ): bool {
+					return is_string( $warning )
+						&& false !== strpos( $warning, '' !== $message ? $message : $error_class )
+						&& false !== strpos( $warning, 'Only the original content is shown' )
+						&& false !== strpos( $warning, 'Nothing was sent' );
+				}
+			)
+		);
+		$cli->shouldReceive( 'line' )->once()->with( '----- Document -----' )->ordered();
+		$cli->shouldReceive( 'line' )->once()->with( 'Original.' )->ordered();
+		$cli->shouldReceive( 'line' )->once()->with( '----- End of document -----' )->ordered();
+		$cli->shouldReceive( 'line' )->once()->with( 'Total length: 9 characters.' )->ordered();
+		define( 'WP_CLI', true );
+		require dirname( __DIR__, 2 ) . '/custom-fields-indexer-for-cheshire-cat-chatbot.php';
+
+		wpca_cli_preview( array( '7' ) );
+	}
 }

@@ -157,12 +157,14 @@ Per iniziare:
 
 ## Anteprima
 
-Mostra, per un post, il documento che verrebbe inviato al Cat, **senza inviare niente**: testo completo, campi inclusi (chiave, etichetta, tipo, lunghezza), campi saltati con il motivo e lunghezza totale. Sopra una soglia di lunghezza compare un avviso, perché il documento diventa un solo vettore e i modelli di embedding hanno un limite di token. Il testo non viene mai troncato.
+Mostra, per un post, il documento che verrebbe inviato al Cat, **senza inviare niente**: testo completo, campi inclusi (chiave, etichetta, tipo, lunghezza), campi saltati con il motivo e lunghezza totale. I motivi sono: campo vuoto (`empty`); valore non valido, come un'email malformata o una data in un altro formato (`invalid`); allegato o post collegato che non esiste più o non è pubblicato (`unavailable`); valore scartato da un gestore aggiunto con `wpca_field_handlers`, di cui il plugin non conosce il motivo (`skipped`). Sopra una soglia di lunghezza compare un avviso, perché il documento diventa un solo vettore e i modelli di embedding hanno un limite di token. Il testo non viene mai troncato.
 
 - Nella scheda **Preview** della pagina del plugin, per un post pubblicato di un tipo abilitato: scegliendolo fra gli ultimi 20 di ogni tipo o indicandone l'ID. Usa le impostazioni salvate: le modifiche non ancora salvate nella scheda Settings non contano. Nella scheda Settings, ogni tipo già abilitato con almeno un post pubblicato ha un link «Preview» che apre l'anteprima del suo post più recente.
 - Da terminale: `wp custom-fields-indexer preview <post_id>`. Accetta qualsiasi ID, ma segnala se il post non verrebbe indicizzato. Mostra sempre il documento effettivo: se per un tipo che Cheshire Cat Chatbot non indicizza più è rimasta una scelta di campi, i campi non vengono aggiunti, come nell'indicizzazione, compaiono con stato `not_applied` e un avviso invita a salvare le impostazioni.
 
 L'anteprima usa lo stesso codice dell'indicizzazione. La pulizia di `post_content` invece riproduce quella di Cheshire Cat Chatbot 2.0.3: se una versione futura la cambia, anteprima e documento inviato possono differire.
+
+Se la lettura di un campo o un suo gestore genera un errore, la pagina e il comando CLI mostrano una diagnosi e soltanto il contenuto originale, senza i campi ACF. Il report dei campi non viene mostrato, perché potrebbe essere incompleto. L'anteprima non invia nulla, non scrive un errore di indicizzazione nel log PHP e non modifica l'ultimo errore salvato in `wpca_last_error`.
 
 ## Avvisi nella pagina del plugin
 
@@ -208,7 +210,7 @@ Il filtro `wpca_field_handlers` permette di aggiungere o sostituire il gestore d
 function ( array $field, $raw_value, WP_Post $post ): string
 ```
 
-Etichetta, formato del blocco e ordine sono gestiti dal plugin.
+Etichetta, formato del blocco e ordine sono gestiti dal plugin. Se un gestore aggiunto o sostituito restituisce una stringa vuota per un valore non vuoto, l'anteprima mostra il campo come `skipped`, perché il plugin non conosce le regole di quel gestore.
 
 ## Sviluppo
 

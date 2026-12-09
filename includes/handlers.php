@@ -11,12 +11,12 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Returns the handlers of the supported ACF field types.
+ * Returns the handlers of the plugin, before the wpca_field_handlers filter.
  *
- * @return array<string, callable> Handlers keyed by ACF field type.
+ * @return array<string, callable-string> Handler function names keyed by ACF field type.
  */
-function wpca_get_field_handlers(): array {
-	$handlers = array(
+function wpca_get_default_field_handlers(): array {
+	return array(
 		'text'             => 'wpca_handle_text_field',
 		'textarea'         => 'wpca_handle_text_field',
 		'wysiwyg'          => 'wpca_handle_text_field',
@@ -28,6 +28,15 @@ function wpca_get_field_handlers(): array {
 		'date_time_picker' => 'wpca_handle_date_field',
 		'time_picker'      => 'wpca_handle_date_field',
 	);
+}
+
+/**
+ * Returns the handlers of the supported ACF field types.
+ *
+ * @return array<string, callable> Handlers keyed by ACF field type.
+ */
+function wpca_get_field_handlers(): array {
+	$handlers = wpca_get_default_field_handlers();
 
 	/**
 	 * Filters the handlers of the supported ACF field types.

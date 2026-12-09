@@ -111,6 +111,7 @@ Le regole per ogni tipo di campo e per la conversione da HTML sono nel README (*
 - Tipi simili condividono il gestore: `text`, `textarea` e `wysiwyg`; `relationship` e `post_object`; i tre tipi di data.
 - Un array collega ogni tipo ACF al suo gestore, estendibile con il filtro `wpca_field_handlers`. Nella fase 2 diventa un filtro del plugin originale.
 - In PHP 7.4 `mixed` non si può dichiarare come tipo: resta nel PHPDoc.
+- **Motivo dei campi saltati** (decisione del 9 dicembre 2026, dopo la revisione del codice): un gestore restituisce solo testo o stringa vuota, quindi il motivo non può venire da lui senza cambiare la firma pubblica. Lo ricava `wpca_get_skip_status()` (`includes/fields.php`) da tipo, valore non formattato e gestore usato: `empty` se il valore è vuoto (`wpca_is_empty_value()`) o è testo senza contenuto dopo la pulizia dell'HTML; `invalid` e `unavailable` solo per i gestori del plugin, che si riconoscono confrontandoli con `wpca_get_default_field_handlers()`; `skipped`, neutro, per un gestore sostituito o aggiunto con il filtro, di cui il plugin non conosce le regole. Le etichette sono nel README (*Anteprima*).
 
 ### Conversione da HTML: decisioni
 
@@ -153,6 +154,7 @@ Prese il 9 dicembre 2026, prima del passo 4. Il comportamento visibile all'ammin
     - il filtro lascia invariato il documento di un tipo non ammesso (`wpca_get_candidate_post_types()`). Serve perché la sincronizzazione massiva di Cheshire Cat Chatbot 2.0.3 invia i tipi spuntati in quel momento, anche se non abilitati nella configurazione;
     - quando l'opzione `cheshire_plugin_declarative_memory_post_types` viene creata o cambia, `wpca_revalidate_fields()` risalva `wpca_fields`, e la validazione toglie i tipi non più ammessi. Se il tipo si riabilita, la scelta dei campi si rifà; per un tipo appena abilitato i campi sono tutti spuntati. Senza ACF la validazione conserva il valore, e l'avviso «tipo non più indicizzato» lo segnala;
   - il promemoria compare quando `options.php` torna con `settings-updated`. Il link porta alla pagina «Declarative Memory» di Cheshire Cat Chatbot (`cheshire-cat-declarative-memory-sync`), lo slug della 2.0.3; compare solo con il plugin attivo. È l'unico riferimento a un'interfaccia dell'altro plugin: se l'autore cambia lo slug, il link non porta più alla pagina, ma niente si rompe.
+- **Validazione degli input della pagina** (revisione del codice del 9 dicembre 2026, regole di WordPress.org su sanitizzazione, validazione ed escaping): ogni valore letto dall'indirizzo si sanitizza appena letto e si confronta con i valori ammessi. Gli ID dell'anteprima passano da `wpca_get_query_post_id()`: solo stringhe di cifre maggiori di zero, perché `absint()` trasformerebbe `12abc` in 12 e `-5` in 5 e aprirebbe un altro post; un valore non valido (-1) è spiegato nella pagina. `tab` ammette solo `preview`; `settings-updated` conta solo con `true`, il valore di `options.php`, e `wpca-error-cleared` solo con `1`, il valore del redirect del plugin. Le letture in GET non hanno nonce perché non cambiano dati; l'unica azione che scrive, la cancellazione dell'ultimo errore, controlla capability e nonce. Tutto ciò che si stampa passa da `esc_html`, `esc_attr`, `esc_url`, `esc_textarea` o, per gli avvisi con link, da `wp_kses` con i soli tag `a`, `code` e `strong`.
 - **Lingua:** stringhe in inglese, traducibili con il text domain del plugin. La traduzione italiana (`.po`/`.mo`) si fa al passo 6, con `readme.txt`; su WordPress.org le traduzioni arriveranno da translate.wordpress.org.
 
 **Avvisi**
@@ -170,7 +172,7 @@ I sotto-passi del passo 4 sono nel § 8.
 
 ### Composizione del documento
 
-Una sola funzione costruisce il testo aggiunto, usata sia dal filtro sia dall'anteprima, così ciò che si vede è ciò che si invia. L'anteprima riproduce in più la pulizia di `post_content` del plugin originale, che non la espone come funzione: se l'autore la cambia, il criterio 1 del § 7 lo fa notare.
+Una sola funzione costruisce il testo aggiunto, usata sia dal filtro sia dall'anteprima, così ciò che si vede è ciò che si invia. Anche le condizioni per aggiungere i campi sono condivise, in `wpca_fields_apply_to()`: campi scelti per il tipo e tipo fra quelli indicizzati da Cheshire Cat Chatbot (decisione del 9 dicembre 2026, dopo la revisione del codice). Con una scelta rimasta per un tipo non più indicizzato, l'anteprima mostra il documento senza campi, come il filtro, riporta i campi scelti come `not_applied` e il comando WP-CLI lo segnala tra gli avvisi (`wpca_get_preview_warnings()`). L'anteprima riproduce in più la pulizia di `post_content` del plugin originale, che non la espone come funzione: se l'autore la cambia, il criterio 1 del § 7 lo fa notare.
 
 ### Opzione `wpca_fields`
 
@@ -186,6 +188,7 @@ Una sola funzione costruisce il testo aggiunto, usata sia dal filtro sia dall'an
 
 - Se `$data['content']` manca o non è una stringa, il filtro restituisce i dati invariati.
 - Tutta l'aggiunta dei campi sta in un `try/catch (\Throwable)`. In caso di errore restituisce `$data` invariato, scrive con `error_log` e salva in `wpca_last_error` data, ID del post e messaggio, mostrati nella pagina.
+- Nella riga di `error_log` gli a capo del messaggio diventano spazi, così un messaggio che contiene testo salvato nei campi non può simulare altre voci del log; il messaggio salvato resta quello originale e la pagina lo stampa con escaping.
 
 ### Soglia di lunghezza
 
@@ -194,6 +197,8 @@ Costante `WPCA_LENGTH_WARNING`: 20000 caratteri. Verifica del passo 2, 4 dicembr
 ### Rilascio
 
 Uno zip caricato dal pannello di WordPress, costruito con `composer build:zip` (`bin/build-zip.php`) dal commit `HEAD`; per un rilascio si usa il commit del relativo tag. Comando, controlli e percorso del pacchetto sono descritti nel README, «Installazione». Le esclusioni dal pacchetto sono definite con `export-ignore` in `.gitattributes`; le dipendenze di sviluppo non tracciate da Git non entrano nell'archivio.
+
+Versioni (dal 9 dicembre 2026): versionamento semantico; il numero sta nell'intestazione del plugin, in `WPCA_VERSION` e in `VERSION.txt`, e ogni versione ha la sua sezione in `CHANGELOG.md`. `composer build:zip` si ferma se i tre numeri non coincidono o se manca la sezione. La procedura è nel README, «Nuova versione». La 0.1.0 è lo stato al commit `0aec75b`, la prima versione installabile; la 0.1.1 raccoglie le correzioni della revisione del codice.
 
 ## 6. Esempio di riferimento: il sito ICT
 
@@ -276,9 +281,11 @@ Prove in locale, con il criterio 2 dopo ognuna: caricamento che fallisce (Cat lo
   - formato dei blocchi: stessa riga, a capo per elenchi e tabelle, `post_content` vuoto;
   - selezione dei campi: spuntati, nuovi che restano fuori, chiavi non più esistenti;
   - validazione di `wpca_fields`, compreso il tipo senza chiavi;
+  - valori vuoti e motivo dei campi saltati (`empty`, `invalid`, `unavailable`, `skipped`);
+  - riga di log unica per un messaggio d'errore con a capo, con il messaggio salvato invariato;
   - controllo della patch: le quattro combinazioni;
-  - errori: un gestore che lancia un `Error` lascia `$data` invariato e registra l'errore.
-- **Integrazione**, con `WP_UnitTestCase` in `wp-env` (§ 5, *Interfaccia e test di integrazione: decisioni*), ACF gratuito attivo e gruppi registrati con `acf_add_local_field_group`: scoperta dei campi, lettura dei valori, filtro, anteprima. Un test registra cosa restituisce `acf_get_field_groups` per un gruppo con condizioni miste: con ACF 6.8.12 i gruppi con il tipo di post in AND con un'altra regola sono esclusi, quelli con un ramo OR sul solo tipo di post sono inclusi (README, *Limiti noti*).
+  - errori: un gestore che lancia un `Error` lascia `$data` invariato e registra l'errore; l'anteprima gestisce `Error` e `RuntimeException`, anche senza messaggio, scarta i risultati parziali e mostra il contenuto originale con una diagnosi in pagina e CLI, senza modificare `wpca_last_error` o scrivere nel log.
+- **Integrazione**, con `WP_UnitTestCase` in `wp-env` (§ 5, *Interfaccia e test di integrazione: decisioni*), ACF gratuito attivo e gruppi registrati con `acf_add_local_field_group`: scoperta dei campi, lettura dei valori e motivo dei campi saltati, filtro, anteprima (schede, link per tipo, ID non validi, coerenza con il filtro per un tipo non più indicizzato, avvisi del CLI), validazione dei segnali `settings-updated` e `wpca-error-cleared`. Un test registra cosa restituisce `acf_get_field_groups` per un gruppo con condizioni miste: con ACF 6.8.12 i gruppi con il tipo di post in AND con un'altra regola sono esclusi, quelli con un ramo OR sul solo tipo di post sono inclusi (README, *Limiti noti*).
 - **Statici:** PHPCS con WordPress Coding Standards, PHPStan, e Plugin Check prima del rilascio.
 - **Livello di PHPStan:** 8, analisi come PHP 7.4 (decisione del 4 dicembre 2026). Il codice è nuovo, quindi conviene essere severi da subito, compresi i valori che possono essere `null`. I livelli 9 e 10 obbligherebbero a controllare a mano ogni valore `mixed`, come i valori non formattati di ACF. Gli stub di WordPress descrivono l'ultima versione, non la 5.8: l'uso di funzioni più recenti lo segnala in parte PHPCS, con `minimum_supported_wp_version`. `treatPhpDocTypesAsCertain` è spento: i tipi nei commenti di hook e ACF non sono garantiti a runtime, quindi i controlli su ciò che restituiscono i filtri restano.
 - **Stub di ACF per PHPStan:** `php-stubs/acf-pro-stubs`. Su Packagist non c'è un pacchetto mantenuto solo per ACF gratuito (`paulthewalton/acf-stubs` è abbandonato e rimanda a questo; verifica del 4 dicembre 2026). Gli stub comprendono anche le funzioni di PRO, quindi PHPStan non segnala il loro uso: se ne accorgono i test di integrazione, che girano su ACF gratuito.
@@ -287,7 +294,9 @@ Prove in locale, con il criterio 2 dopo ognuna: caricamento che fallisce (Cat lo
 
 Il piano del progetto, in ordine. Stato: ✅ fatto, 🔄 in corso, ⬜ da fare. Quando un passo o un sotto-passo è concluso e il suo criterio di fine è verificato, si segna ✅ con la data, nello stesso intervento.
 
-**Prima del pilota in produzione (passo 5):** concordare con l'utente la gestione del rischio della chiave del Cat registrata nei log da Cheshire Cat Chatbot 2.0.3. Il pilota parte solo su indicazione dell'utente. Prima della misura della qualità delle risposte (criterio 5), confermare anche il modello LLM usato nel confronto.
+**Prima del pilota in produzione (passo 5):** il pilota parte solo su indicazione dell'utente. Prima della misura della qualità delle risposte (criterio 5), confermare il modello LLM usato nel confronto.
+
+**Dopo il passo 4, versione 0.1.1** (9 dicembre 2026): revisione del codice con correzioni su conversione HTML, validazione degli input, coerenza fra anteprima e filtro e motivo dei campi saltati, elencate in `CHANGELOG.md`. 🔄 Resta da chiudere l'issue sull'errore di estrazione che interrompe l'anteprima; poi commit, tag `0.1.1` e `composer build:zip`, da usare per il pilota.
 
 | # | Passo | Dove | Criterio di fine | Stato |
 | --- | --- | --- | --- | --- |

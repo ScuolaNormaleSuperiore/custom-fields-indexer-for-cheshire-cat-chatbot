@@ -418,6 +418,9 @@ function wpca_render_preview( int $post_id ): void {
 	$statuses = array(
 		'included'     => __( 'Included', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
 		'empty'        => __( 'Empty: skipped', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+		'invalid'      => __( 'Not valid: skipped', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+		'unavailable'  => __( 'Linked content missing or not published: skipped', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
+		'skipped'      => __( 'Not usable by its handler: skipped', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
 		'not_selected' => __( 'Not selected', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
 		'not_applied'  => __( 'Not added: post type not indexed', 'custom-fields-indexer-for-cheshire-cat-chatbot' ),
 	);
@@ -430,6 +433,14 @@ function wpca_render_preview( int $post_id ): void {
 			<a class="page-title-action" href="<?php echo esc_url( $edit ); ?>"><?php esc_html_e( 'Edit', 'custom-fields-indexer-for-cheshire-cat-chatbot' ); ?></a>
 		<?php endif; ?>
 	</h3>
+	<?php if ( null !== $preview['error'] ) : ?>
+		<div class="notice notice-error inline"><p>
+			<?php
+			/* translators: %s: preview extraction error. */
+			echo esc_html( sprintf( __( 'The preview could not add the ACF fields: %s. Only the original content is shown; the field report is unavailable. Nothing was sent.', 'custom-fields-indexer-for-cheshire-cat-chatbot' ), $preview['error'] ) );
+			?>
+		</p></div>
+	<?php endif; ?>
 	<?php if ( $length > WPCA_LENGTH_WARNING ) : ?>
 		<div class="notice notice-warning inline"><p>
 			<?php
@@ -446,6 +457,11 @@ function wpca_render_preview( int $post_id ): void {
 		?>
 	</p>
 	<textarea id="wpca-preview-document" class="large-text code" rows="16" readonly="readonly"><?php echo esc_textarea( $preview['content'] ); ?></textarea>
+	<?php
+	if ( null !== $preview['error'] ) {
+		return;
+	}
+	?>
 	<table class="widefat striped">
 		<thead>
 			<tr>

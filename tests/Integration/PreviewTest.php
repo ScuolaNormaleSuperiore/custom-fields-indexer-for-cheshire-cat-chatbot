@@ -166,6 +166,21 @@ final class PreviewTest extends TestCase {
 	}
 
 	/**
+	 * The page shows why a selected field is skipped.
+	 */
+	public function test_preview_shows_why_a_field_is_skipped(): void {
+		$post_id = $this->book();
+		update_field( 'field_wpca_contact', 'invalid address', $post_id );
+		$this->select_fields( array( 'field_wpca_summary', 'field_wpca_contact' ) );
+		$_GET['wpca_preview'] = (string) $post_id;
+
+		$html = $this->render();
+
+		$this->assertStringContainsString( '<td>Not valid: skipped</td>', $html );
+		$this->assertStringNotContainsString( '<td>Empty: skipped</td>', $html );
+	}
+
+	/**
 	 * A post that cannot be previewed is explained, without a document.
 	 */
 	public function test_preview_explains_a_refused_post(): void {
@@ -264,5 +279,57 @@ final class PreviewTest extends TestCase {
 
 		$this->assertStringContainsString( 'Enable a post type with published posts', $html );
 		$this->assertStringNotContainsString( '<select', $html );
+	}
+
+	/**
+	 * @return array<string, array{0: class-string<\Error|\RuntimeException>, 1: string}> Error class and message.
+	 */
+	public function provide_extraction_errors(): array {
+		return array(
+			'PHP error'     => array( \Error::class, 'Handler failure <script>alert(1)</script>' ),
+			'exception'     => array( \RuntimeException::class, 'Handler failure' ),
+			'empty message' => array( \Error::class, '' ),
+		);
+	}
+
+	/**
+	 * Failed previews show an escaped diagnosis and original content, without changing the last indexing error.
+	 *
+	 * @dataProvider provide_extraction_errors
+	 * @param class-string<\Error|\RuntimeException> $error_class Error class.
+	 * @param string                               $message     Error message.
+	 */
+	public function test_preview_explains_extraction_errors( string $error_class, string $message ): void {
+		$post_id = $this->book( array( 'post_content' => '<p>Original.</p>' ), 'Partial summary' );
+		update_field( 'field_wpca_body', 'Broken body', $post_id );
+		$this->select_fields( array( 'field_wpca_summary', 'field_wpca_body' ) );
+		$previous_error = array( 'time' => 1765000000, 'post_id' => 7, 'message' => 'Previous indexing error' );
+		update_option( 'wpca_last_error', $previous_error, false );
+		add_filter(
+			'wpca_field_handlers',
+			static function ( array $handlers ) use ( $error_class, $message ): array {
+				$handlers['wysiwyg'] = static function () use ( $error_class, $message ): string {
+					throw new $error_class( $message );
+				};
+				return $handlers;
+			}
+		);
+		$_GET['wpca_preview'] = (string) $post_id;
+
+		$preview = wpca_build_preview( $this->existing_post( $post_id ) );
+		$html    = $this->render();
+
+		$this->assertSame( 'Original.', $preview['content'] );
+		$this->assertFalse( $preview['applied'] );
+		$this->assertSame( array(), $preview['fields'] );
+		$this->assertSame( '' !== $message ? $message : $error_class, $preview['error'] );
+		$this->assertStringContainsString( 'Only the original content is shown', $html );
+		$this->assertStringContainsString( 'Nothing was sent', $html );
+		$this->assertStringContainsString( esc_html( '' !== $message ? $message : $error_class ), $html );
+		$this->assertStringContainsString( '>Original.</textarea>', $html );
+		$this->assertStringNotContainsString( '<script>alert(1)</script>', $html );
+		$this->assertStringNotContainsString( 'Partial summary', $html );
+		$this->assertStringNotContainsString( '<table', $html, 'No partial field report is shown.' );
+		$this->assertSame( $previous_error, get_option( 'wpca_last_error' ) );
 	}
 }

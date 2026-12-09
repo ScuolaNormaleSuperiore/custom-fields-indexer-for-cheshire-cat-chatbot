@@ -158,7 +158,46 @@ final class FieldsTest extends TestCase {
 	}
 
 	/**
-	 * A deleted attachment makes the file field empty, without errors.
+	 * A selected field with a value that cannot be used is reported with its reason, not as empty.
+	 */
+	public function test_report_tells_invalid_and_unavailable_values_from_empty_ones(): void {
+		$draft   = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		$post_id = self::factory()->post->create( array( 'post_type' => self::POST_TYPE ) );
+		update_field( 'field_wpca_contact', 'invalid address', $post_id );
+		update_field( 'field_wpca_published', '2026-13-45', $post_id );
+		update_field( 'field_wpca_related', array( $draft ), $post_id );
+		$this->select_fields( array( 'field_wpca_body', 'field_wpca_contact', 'field_wpca_published', 'field_wpca_related' ) );
+
+		$statuses = array_column( wpca_get_field_report( $this->existing_post( $post_id ) ), 'status', 'key' );
+
+		$this->assertSame( 'empty', $statuses['field_wpca_body'] );
+		$this->assertSame( 'invalid', $statuses['field_wpca_contact'] );
+		$this->assertSame( 'invalid', $statuses['field_wpca_published'] );
+		$this->assertSame( 'unavailable', $statuses['field_wpca_related'] );
+	}
+
+	/**
+	 * A value rejected by a custom handler is reported with a neutral status.
+	 */
+	public function test_report_uses_a_neutral_status_for_custom_handlers(): void {
+		add_filter(
+			'wpca_field_handlers',
+			static function ( array $handlers ): array {
+				$handlers['email'] = '__return_empty_string';
+				return $handlers;
+			}
+		);
+		$post_id = self::factory()->post->create( array( 'post_type' => self::POST_TYPE ) );
+		update_field( 'field_wpca_contact', 'info@example.org', $post_id );
+		$this->select_fields( array( 'field_wpca_contact' ) );
+
+		$statuses = array_column( wpca_get_field_report( $this->existing_post( $post_id ) ), 'status', 'key' );
+
+		$this->assertSame( 'skipped', $statuses['field_wpca_contact'] );
+	}
+
+	/**
+	 * A deleted attachment is reported as unavailable, without errors.
 	 */
 	public function test_report_skips_a_deleted_attachment(): void {
 		$manual  = self::factory()->attachment->create_object( array( 'file' => 'manual.pdf' ) );
@@ -169,6 +208,6 @@ final class FieldsTest extends TestCase {
 
 		$report = wpca_get_field_report( $this->existing_post( $post_id ) );
 
-		$this->assertSame( 'empty', $report[5]['status'] );
+		$this->assertSame( 'unavailable', $report[5]['status'] );
 	}
 }

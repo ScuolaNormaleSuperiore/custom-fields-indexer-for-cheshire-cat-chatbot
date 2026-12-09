@@ -36,6 +36,9 @@ function wpca_cli_preview( array $args ): void {
 	}
 
 	$preview = wpca_build_preview( $post );
+	if ( null !== $preview['error'] ) {
+		WP_CLI::warning( sprintf( 'The preview could not add the ACF fields: %s. Only the original content is shown; the field report is unavailable. Nothing was sent.', $preview['error'] ) );
+	}
 
 	WP_CLI::line( '----- Document -----' );
 	WP_CLI::line( $preview['content'] );

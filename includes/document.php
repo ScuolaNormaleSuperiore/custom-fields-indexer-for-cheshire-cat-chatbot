@@ -137,27 +137,40 @@ function wpca_get_original_content( WP_Post $post ): string {
  *
  * Applies the same conditions as the filter (wpca_fields_apply_to()). When the fields
  * are not added, the selected ones are reported as 'not_applied', without text, and
- * the content is the original one.
+ * the content is the original one. On an extraction failure, returns the original
+ * content, no partial field report and an explicit error. Preview failures do not
+ * write the indexing error option or the PHP log.
  *
  * @param WP_Post $post Post.
- * @return array{content: string, applied: bool, fields: array<int, array{key: string, name: string, label: string, type: string, status: string, text: string}>} Document content, whether the fields are added, field report.
+ * @return array{content: string, applied: bool, fields: array<int, array{key: string, name: string, label: string, type: string, status: string, text: string}>, error: string|null} Document content, whether the fields are added, field report and preview error (null on success).
  */
 function wpca_build_preview( WP_Post $post ): array {
-	$applied = wpca_fields_apply_to( $post );
-	$report  = wpca_get_field_report( $post );
-	if ( ! $applied ) {
-		foreach ( $report as $index => $entry ) {
-			if ( 'not_selected' !== $entry['status'] ) {
-				$report[ $index ]['status'] = 'not_applied';
-				$report[ $index ]['text']   = '';
+	$original = wpca_get_original_content( $post );
+	try {
+		$applied = wpca_fields_apply_to( $post );
+		$report  = wpca_get_field_report( $post );
+		if ( ! $applied ) {
+			foreach ( $report as $index => $entry ) {
+				if ( 'not_selected' !== $entry['status'] ) {
+					$report[ $index ]['status'] = 'not_applied';
+					$report[ $index ]['text']   = '';
+				}
 			}
 		}
+		return array(
+			'content' => wpca_compose_content( $original, $applied ? wpca_get_blocks( $report ) : array() ),
+			'applied' => $applied,
+			'fields'  => $report,
+			'error'   => null,
+		);
+	} catch ( \Throwable $e ) {
+		return array(
+			'content' => $original,
+			'applied' => false,
+			'fields'  => array(),
+			'error'   => '' !== $e->getMessage() ? $e->getMessage() : get_class( $e ),
+		);
 	}
-	return array(
-		'content' => wpca_compose_content( wpca_get_original_content( $post ), $applied ? wpca_get_blocks( $report ) : array() ),
-		'applied' => $applied,
-		'fields'  => $report,
-	);
 }
 
 /**

@@ -65,9 +65,70 @@ function wpca_get_selected_keys( string $post_type ): array {
 }
 
 /**
+ * Tells whether an unformatted ACF value is empty: null, false, a blank string, or an
+ * array whose items are all empty.
+ *
+ * @param mixed $value Unformatted value.
+ * @return bool Whether the value is empty.
+ */
+function wpca_is_empty_value( $value ): bool {
+	if ( null === $value || false === $value ) {
+		return true;
+	}
+	if ( is_string( $value ) ) {
+		return '' === trim( $value );
+	}
+	if ( is_array( $value ) ) {
+		foreach ( $value as $item ) {
+			if ( ! wpca_is_empty_value( $item ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+	return false;
+}
+
+/**
+ * Returns why a selected field adds nothing, from its type, its value and its handler.
+ *
+ * - 'empty': no value, or a text field with no text once the HTML is removed;
+ * - 'invalid': a value the handler of the plugin rejects, such as a malformed email,
+ *   a date in another format or a text field that does not hold text;
+ * - 'unavailable': a reference to an attachment or a post that no longer exists or
+ *   is not published;
+ * - 'skipped': a value rejected by a handler added with wpca_field_handlers, whose
+ *   reason the plugin cannot know.
+ *
+ * @param string $type      ACF field type.
+ * @param mixed  $raw_value Unformatted value.
+ * @param mixed  $handler   Handler used for the field.
+ * @return string Status.
+ */
+function wpca_get_skip_status( string $type, $raw_value, $handler ): string {
+	if ( wpca_is_empty_value( $raw_value ) ) {
+		return 'empty';
+	}
+	$defaults = wpca_get_default_field_handlers();
+	if ( ! isset( $defaults[ $type ] ) || $defaults[ $type ] !== $handler ) {
+		return 'skipped';
+	}
+	switch ( $defaults[ $type ] ) {
+		case 'wpca_handle_text_field':
+			return is_string( $raw_value ) || is_int( $raw_value ) ? 'empty' : 'invalid';
+		case 'wpca_handle_file_field':
+		case 'wpca_handle_post_titles_field':
+			return 'unavailable';
+		default:
+			return 'invalid';
+	}
+}
+
+/**
  * Reads the supported fields of a post and reports what each one contributes.
  *
- * Status: 'included', 'empty' (selected but nothing to add) or 'not_selected'.
+ * Status: 'included', 'not_selected', or, for a selected field that adds nothing, the
+ * reason from wpca_get_skip_status(): 'empty', 'invalid', 'unavailable' or 'skipped'.
  *
  * @param WP_Post $post Post.
  * @return array<int, array{key: string, name: string, label: string, type: string, status: string, text: string}> One entry per supported field.
@@ -92,9 +153,10 @@ function wpca_get_field_report( WP_Post $post ): array {
 		);
 
 		if ( in_array( $key, $selected, true ) ) {
-			$text            = (string) call_user_func( $handlers[ $type ], $field, get_field( $key, $post->ID, false ), $post );
+			$raw_value       = get_field( $key, $post->ID, false );
+			$text            = (string) call_user_func( $handlers[ $type ], $field, $raw_value, $post );
 			$entry['text']   = $text;
-			$entry['status'] = '' === $text ? 'empty' : 'included';
+			$entry['status'] = '' === $text ? wpca_get_skip_status( $type, $raw_value, $handlers[ $type ] ) : 'included';
 		}
 
 		$report[] = $entry;
